@@ -942,6 +942,15 @@
       DEVICE_ID: "haruyasumi_trip_device_id_v1"
     };
 
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDJfpwcQkwiK_w76wrTBgImN7sEixAQl3A",
+      authDomain: "ryoko-keikaku.firebaseapp.com",
+      projectId: "ryoko-keikaku",
+      storageBucket: "ryoko-keikaku.firebasestorage.app",
+      messagingSenderId: "511910088187",
+      appId: "1:511910088187:web:d266ce879c19b1bfdf8f5e"
+    };
+
     const BROADCAST_CHANNEL_NAME = "haruyasumi_trip_sync_channel";
 
     // 初期サンプルデータ（Firebase未設定時のデモ／初回体験用）
@@ -1407,7 +1416,17 @@
       state.unsubMembers = null;
 
       const savedCfgRaw = localStorage.getItem(STORAGE_KEYS.FIREBASE_CONFIG);
-      if (!savedCfgRaw) {
+      let cfg = DEFAULT_FIREBASE_CONFIG;
+
+      if (savedCfgRaw) {
+        try {
+          cfg = JSON.parse(savedCfgRaw);
+        } catch (_) {
+          cfg = DEFAULT_FIREBASE_CONFIG;
+        }
+      }
+
+      if (!cfg || !cfg.projectId || !cfg.apiKey) {
         state.firestoreDb = null;
         updateDbBadge(false, "ローカル共有モード");
         loadLocalData();
@@ -2184,7 +2203,9 @@
     els.tutorialStartBtn.addEventListener("click", closeTutorial);
 
     function openAdminMenu() {
-      els.firebaseConfigTextarea.value = localStorage.getItem(STORAGE_KEYS.FIREBASE_CONFIG) || "";
+      els.firebaseConfigTextarea.value =
+        localStorage.getItem(STORAGE_KEYS.FIREBASE_CONFIG) ||
+        JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
       els.gmapApiKeyInput.value = localStorage.getItem(STORAGE_KEYS.GMAP_API_KEY) || "";
       renderScheduleTab();
       renderHeaderUserStatus();
