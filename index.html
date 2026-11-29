@@ -1301,11 +1301,6 @@
       }, 400);
     }
 
-      setTimeout(() => {
-        if (miniMap) miniMap.invalidateSize();
-      }, 150);
-    }
-
     // マップ操作ボタン
     els.zoomInBtn.addEventListener("click", () => map.zoomIn());
     els.zoomOutBtn.addEventListener("click", () => map.zoomOut());
