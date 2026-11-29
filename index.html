@@ -218,11 +218,11 @@
     <button
       id="pin-plus-btn"
       type="button"
-      class="px-4 py-3 rounded-2xl bg-gmap-blue hover:bg-gmap-blueHover active:scale-95 text-white font-bold text-sm shadow-xl flex items-center gap-2 transition"
-      aria-label="行きたい場所をピン+で追加"
+      class="px-5 py-3.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-95 text-white font-extrabold text-base shadow-[0_12px_28px_rgba(37,99,235,0.48)] ring-4 ring-blue-300/60 flex items-center gap-2 transition"
+      aria-label="行きたい場所をピンで追加"
     >
-      <span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-base leading-none">+</span>
-      <span>ピン+</span>
+      <span class="text-lg leading-none">📍</span>
+      <span>ピン</span>
     </button>
   </div>
 
@@ -358,12 +358,12 @@
       </div>
 
       <!-- 隅に小さく配置する「管理者メニュー」トリガー -->
-      <div class="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
+      <div class="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
         <span id="current-user-subtle" class="truncate"></span>
         <button
           id="open-admin-menu-btn"
           type="button"
-          class="text-gray-500 hover:text-gray-800 font-semibold underline underline-offset-2 shrink-0 transition"
+          class="text-gray-300 hover:text-gray-500 text-[10px] font-normal shrink-0 transition"
         >
           管理者メニュー
         </button>
@@ -421,9 +421,9 @@
        7. 一覧ドロワー／モーダル（三本線アイコンから開閉）
        ======================================================= -->
   <div id="directory-modal" class="hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-2xl h-[86vh] sm:h-[80vh] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+    <div class="bg-white w-full sm:max-w-2xl max-h-[82vh] sm:h-[80vh] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
       <!-- ヘッダー -->
-      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3">
+      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 shrink-0">
         <div>
           <h2 class="text-base sm:text-lg font-bold text-gray-900">行きたい場所一覧</h2>
           <p class="text-xs text-gray-500">タップすると地図上のピンと詳細が開きます</p>
@@ -440,7 +440,7 @@
       </div>
 
       <!-- 行きたい場所一覧 -->
-      <div id="tab-places-content" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+      <div id="tab-places-content" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3">
         <div class="flex flex-col sm:flex-row gap-2 mb-2">
           <input
             id="list-search-input"
@@ -814,6 +814,29 @@
           </div>
         </div>
 
+        <!-- Google Maps API キー設定（任意・Googleマップ表示に切り替えたい場合） -->
+        <div class="space-y-2 pt-3 border-t border-gray-200">
+          <h3 class="font-bold text-gray-900">Google Maps API キー（任意）</h3>
+          <p class="text-xs text-gray-600 leading-relaxed">
+            Google Cloud で発行した Maps JavaScript API キーを入力すると、本物のGoogleマップ表示に切り替えられます（未入力時はブロックされにくい無料タイル地図を使用します）。
+          </p>
+          <div class="flex gap-2">
+            <input
+              id="gmap-api-key-input"
+              type="password"
+              placeholder="AIzaSy..."
+              class="flex-1 px-3 py-2 rounded-xl bg-gray-50 border border-gray-300 font-mono text-xs text-gray-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-gmap-blue"
+            />
+            <button
+              id="save-gmap-key-btn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-gray-800 hover:bg-gray-900 text-white text-xs font-bold shrink-0 transition"
+            >
+              適用
+            </button>
+          </div>
+        </div>
+
         <!-- JSONバックアップ書き出し -->
         <div class="pt-3 border-t border-gray-200 flex items-center justify-between gap-2">
           <span class="text-xs text-gray-600">全データ（場所・コメント・日程回答）をJSONで保存</span>
@@ -866,6 +889,7 @@
       SKIP_STEPS: "haruyasumi_trip_skip_steps_v1",
       HIDE_TUTORIAL: "haruyasumi_trip_hide_tutorial_v1",
       FIREBASE_CONFIG: "haruyasumi_trip_firebase_config_v1",
+      GMAP_API_KEY: "haruyasumi_trip_gmap_api_key_v1",
       LOCAL_PLACES: "haruyasumi_trip_local_places_v1",
       LOCAL_MEMBERS: "haruyasumi_trip_local_members_v1",
       DEVICE_ID: "haruyasumi_trip_device_id_v1"
@@ -962,6 +986,39 @@
       }
     }
 
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatShortTime(ts) {
+      if (!ts) return "";
+      const d = new Date(ts);
+      if (Number.isNaN(d.getTime())) return "";
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function showToast(message, type = "info") {
+      if (!els.toastContainer) return;
+      const toneMap = {
+        success: "bg-emerald-700 text-white",
+        error: "bg-red-600 text-white",
+        info: "bg-gray-900 text-white"
+      };
+      const toast = document.createElement("div");
+      toast.className = `px-4 py-2.5 rounded-2xl shadow-lg text-xs font-bold ${toneMap[type] || toneMap.info} transition-opacity duration-300`;
+      toast.textContent = message;
+      els.toastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
     const state = {
       deviceId: getOrCreateDeviceId(),
       currentUser: loadSavedProfile(), // { name, scheduleStatus, altReason }
@@ -980,144 +1037,14 @@
       draftScheduleStatus: "ok", // "ok" | "alt"
       draftAltReason: "",
       draftLat: 35.0116,
-      draftLng: 135.6761
+      draftLng: 135.6761,
+      pendingActionAfterAuth: null
     };
 
     // =========================================================
     // DOM参照
     // =========================================================
-    const $ = (id) => document.getElementById(id);
-
-    const els = {
-      dbModeBadge: $("db-mode-badge"),
-      currentUserSubtle: $("current-user-subtle"),
-      adminCurrentUser: $("admin-current-user"),
-      openAdminMenuBtn: $("open-admin-menu-btn"),
-      adminMenuModal: $("admin-menu-modal"),
-      closeAdminMenuBtn: $("close-admin-menu-btn"),
-      adminSwitchUserBtn: $("admin-switch-user-btn"),
-      adminResetOnboardingBtn: $("admin-reset-onboarding-btn"),
-      exportJsonBtn: $("export-json-btn"),
-      openTutorialBtn: $("open-tutorial-btn"),
-      openListBtn: $("open-list-btn"),
-      listCountBadge: $("list-count-badge"),
-      scheduleCountBadge: $("schedule-count-badge"),
-      topSearchForm: $("top-search-form"),
-      topSearchInput: $("top-search-input"),
-      searchResultCard: $("search-result-card"),
-      searchResultTitle: $("search-result-title"),
-      searchResultSub: $("search-result-sub"),
-      closeSearchResultBtn: $("close-search-result-btn"),
-      useSearchPlacePinBtn: $("use-search-place-pin-btn"),
-      pinPlusBtn: $("pin-plus-btn"),
-      resetJapanBtn: $("reset-japan-btn"),
-      zoomInBtn: $("zoom-in-btn"),
-      zoomOutBtn: $("zoom-out-btn"),
-      // ピン詳細パネル
-      pinDetailPanel: $("pin-detail-panel"),
-      detailAuthorBadge: $("detail-author-badge"),
-      detailTimeText: $("detail-time-text"),
-      detailPlaceName: $("detail-place-name"),
-      detailReasonText: $("detail-reason-text"),
-      detailLikeBtn: $("detail-like-btn"),
-      detailLikeLabel: $("detail-like-label"),
-      detailLikeCount: $("detail-like-count"),
-      detailCommentCount: $("detail-comment-count"),
-      detailCommentsList: $("detail-comments-list"),
-      detailCommentForm: $("detail-comment-form"),
-      commentAuthorInput: $("comment-author-input"),
-      commentTextInput: $("comment-text-input"),
-      detailDeleteBtn: $("detail-delete-btn"),
-      closeDetailBtn: $("close-detail-btn"),
-      // 一覧モーダル
-      directoryModal: $("directory-modal"),
-      closeDirectoryBtn: $("close-directory-btn"),
-      listSearchInput: $("list-search-input"),
-      listSortSelect: $("list-sort-select"),
-      placesListContainer: $("places-list-container"),
-      scheduleOkTotal: $("schedule-ok-total"),
-      scheduleAltTotal: $("schedule-alt-total"),
-      scheduleMembersList: $("schedule-members-list"),
-      // ピン+ ウィザードモーダル
-      pinWizardModal: $("pin-wizard-modal"),
-      closeWizardBtn: $("close-wizard-btn"),
-      wizardModeCaption: $("wizard-mode-caption"),
-      wizardTitle: $("wizard-title"),
-      wizardStepBar: $("wizard-step-bar"),
-      stepInd1: $("step-ind-1"),
-      stepInd2: $("step-ind-2"),
-      stepInd3: $("step-ind-3"),
-      wizardStep1: $("wizard-step-1"),
-      wizardStep2: $("wizard-step-2"),
-      wizardStep3: $("wizard-step-3"),
-      wizardNameInput: $("wizard-name-input"),
-      registeredMembersChips: $("registered-members-chips"),
-      wizardGreetingName: $("wizard-greeting-name"),
-      scheduleChoiceOk: $("schedule-choice-ok"),
-      scheduleChoiceAlt: $("schedule-choice-alt"),
-      altScheduleReasonBox: $("alt-schedule-reason-box"),
-      altScheduleReasonInput: $("alt-schedule-reason-input"),
-      step3AuthorName: $("step3-author-name"),
-      step3ScheduleSummary: $("step3-schedule-summary"),
-      wizardPlaceSearch: $("wizard-place-search"),
-      wizardSearchBtn: $("wizard-search-btn"),
-      miniMapCoords: $("mini-map-coords"),
-      wizardPlaceName: $("wizard-place-name"),
-      wizardReasonInput: $("wizard-reason-input"),
-      wizardBackBtn: $("wizard-back-btn"),
-      wizardNextBtn: $("wizard-next-btn"),
-      wizardSubmitSpotBtn: $("wizard-submit-spot-btn"),
-      // チュートリアル（閉じる操作は「マップを見てみる」のみ）
-      tutorialModal: $("tutorial-modal"),
-      tutorialDontShowAgain: $("tutorial-dont-show-again"),
-      tutorialStartBtn: $("tutorial-start-btn"),
-      // Firebase設定（管理者メニュー内）
-      firebaseConfigTextarea: $("firebase-config-textarea"),
-      saveFirebaseConfigBtn: $("save-firebase-config-btn"),
-      clearFirebaseConfigBtn: $("clear-firebase-config-btn"),
-      // トースト
-      toastContainer: $("toast-container")
-    };
-
-    // =========================================================
-    // ユーティリティ
-    // =========================================================
-    function escapeHtml(str) {
-      if (typeof str !== "string") return "";
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-    }
-
-    function showToast(message, type = "info") {
-      const palette = {
-        info: "bg-gray-900 text-white",
-        success: "bg-emerald-600 text-white",
-        error: "bg-red-600 text-white"
-      };
-      const el = document.createElement("div");
-      el.className = `px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-bold transition-all duration-300 ${palette[type] || palette.info}`;
-      el.textContent = message;
-      els.toastContainer.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = "0";
-        el.style.transform = "translateY(-6px)";
-        setTimeout(() => el.remove(), 280);
-      }, 2800);
-    }
-
-    function formatShortTime(ts) {
-      if (!ts) return "";
-      const d = new Date(ts);
-      if (Number.isNaN(d.getTime())) return "";
-      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-    }
-
-    // =========================================================
-    // Leaflet メインマップ＆ミニマップ初期化
+    // Leaflet メインマップ＆ミニマップ初期化（OpenStreetMap標準タイル）
     // =========================================================
     if (!$("map")) {
       throw new Error("地図コンテナ（#map）が見つかりません。");
@@ -1129,10 +1056,11 @@
       zoomControl: false
     });
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    const osmMainLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(map);
+    });
+    osmMainLayer.addTo(map);
 
     const markersLayer = L.layerGroup().addTo(map);
 
@@ -1185,8 +1113,8 @@
       }
 
       setTimeout(() => {
-        miniMap.invalidateSize();
-      }, 120);
+        if (miniMap) miniMap.invalidateSize();
+      }, 150);
     }
 
     // マップ操作ボタン
@@ -1654,7 +1582,16 @@
 
     els.detailLikeBtn.addEventListener("click", async () => {
       if (!state.selectedPlaceId) return;
-      await toggleLikeSpot(state.selectedPlaceId);
+      const targetId = state.selectedPlaceId;
+      if (!state.currentUser || !state.currentUser.name) {
+        state.pendingActionAfterAuth = async () => {
+          await toggleLikeSpot(targetId);
+          showToast("賛同しました！", "success");
+        };
+        openPinWizard({ forceFromStart: true, authOnly: true });
+        return;
+      }
+      await toggleLikeSpot(targetId);
     });
 
     els.detailDeleteBtn.addEventListener("click", async () => {
@@ -1665,14 +1602,25 @@
     els.detailCommentForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!state.selectedPlaceId) return;
-      const author = els.commentAuthorInput.value.trim() || state.currentUser?.name || "メンバー";
+      const targetId = state.selectedPlaceId;
+      const author = els.commentAuthorInput.value.trim() || state.currentUser?.name || "";
       const text = els.commentTextInput.value.trim();
       if (!text) {
         showToast("コメントを入力してください", "error");
         return;
       }
+      if (!state.currentUser || !state.currentUser.name) {
+        state.pendingActionAfterAuth = async () => {
+          const resolvedAuthor = els.commentAuthorInput.value.trim() || state.currentUser?.name || "メンバー";
+          els.commentTextInput.value = "";
+          await addCommentToSpot(targetId, resolvedAuthor, text);
+          showToast("コメントを追加しました", "success");
+        };
+        openPinWizard({ forceFromStart: true, authOnly: true });
+        return;
+      }
       els.commentTextInput.value = "";
-      await addCommentToSpot(state.selectedPlaceId, author, text);
+      await addCommentToSpot(targetId, author, text);
       showToast("コメントを追加しました", "success");
     });
 
@@ -1868,18 +1816,7 @@
 
       if (stepNum === 2) {
         els.wizardGreetingName.textContent = state.draftName || "あなた";
-      }
-
-      if (stepNum === 3) {
-        els.step3AuthorName.textContent = state.draftName;
-        els.step3ScheduleSummary.textContent =
-          state.draftScheduleStatus === "alt" ? "(別日程希望)" : "(3/22〜24頃でOK)";
-        const center = map.getCenter();
-        initOrUpdateMiniMap(state.draftLat ?? center.lat, state.draftLng ?? center.lng);
-      }
-    }
-
-    function openPinWizard({ forceFromStart = false, presetLat = null, presetLng = null, presetPlaceName = "" } = {}) {
+    function openPinWizard({ forceFromStart = false, authOnly = false, presetLat = null, presetLng = null, presetPlaceName = "" } = {}) {
       renderRegisteredMemberChips();
 
       const existingName = state.currentUser?.name || "";
@@ -1900,8 +1837,8 @@
       els.wizardReasonInput.value = "";
       els.wizardPlaceSearch.value = presetPlaceName;
 
-      state.wizardModeCaption.textContent = "春休みの旅行計画！";
-      state.wizardTitle.textContent = "行きたい場所の追加";
+      state.wizardModeCaption.textContent = authOnly ? "操作の前に名前と日程を登録" : "春休みの旅行計画！";
+      state.wizardTitle.textContent = authOnly ? "参加者登録（名前・日程）" : "行きたい場所の追加";
       els.pinWizardModal.classList.remove("hidden");
 
       // 一度登録（orログイン）済みのユーザーは名前・日程を再入力せず場所登録（Step3）へ自動遷移
@@ -1912,7 +1849,10 @@
       }
     }
 
-    els.pinPlusBtn.addEventListener("click", () => openPinWizard({ forceFromStart: false }));
+    els.pinPlusBtn.addEventListener("click", () => {
+      state.pendingActionAfterAuth = null;
+      openPinWizard({ forceFromStart: false });
+    });
 
     els.scheduleChoiceOk.addEventListener("click", () => {
       setWizardScheduleChoice("ok", "");
@@ -1955,6 +1895,15 @@
           scheduleStatus: state.draftScheduleStatus,
           altReason: state.draftAltReason
         });
+
+        if (typeof state.pendingActionAfterAuth === "function") {
+          const pendingFn = state.pendingActionAfterAuth;
+          state.pendingActionAfterAuth = null;
+          els.pinWizardModal.classList.add("hidden");
+          await pendingFn();
+          return;
+        }
+
         showToast(`${state.draftName}さんの登録が完了しました！続けて場所を追加してください`, "success");
         goToWizardStep(3);
       }
@@ -2056,6 +2005,7 @@
 
     function openAdminMenu() {
       els.firebaseConfigTextarea.value = localStorage.getItem(STORAGE_KEYS.FIREBASE_CONFIG) || "";
+      els.gmapApiKeyInput.value = localStorage.getItem(STORAGE_KEYS.GMAP_API_KEY) || "";
       renderScheduleTab();
       renderHeaderUserStatus();
       els.adminMenuModal.classList.remove("hidden");
@@ -2118,13 +2068,65 @@
       await connectFirestoreIfConfigured();
     });
 
+    function loadGoogleMapsScriptIfNeeded(apiKey) {
+      return new Promise((resolve, reject) => {
+        if (!apiKey) {
+          reject(new Error("APIキーが空です"));
+          return;
+        }
+        if (window.google && window.google.maps) {
+          resolve(window.google.maps);
+          return;
+        }
+        const existing = document.getElementById("google-maps-js-sdk");
+        if (existing) existing.remove();
+
+        const script = document.createElement("script");
+        script.id = "google-maps-js-sdk";
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&language=ja&region=JP`;
+        script.async = true;
+        script.defer = true;
+        script.onload = () => {
+          if (window.google && window.google.maps) {
+            resolve(window.google.maps);
+          } else {
+            reject(new Error("Google Maps SDKの読み込みに失敗しました"));
+          }
+        };
+        script.onerror = () => reject(new Error("Google Maps SDKの読み込みに失敗しました"));
+        document.head.appendChild(script);
+      });
+    }
+
+    els.saveGmapKeyBtn.addEventListener("click", async () => {
+      const key = els.gmapApiKeyInput.value.trim();
+      if (!key) {
+        localStorage.removeItem(STORAGE_KEYS.GMAP_API_KEY);
+        showToast("Google Maps APIキーをクリアし、OpenStreetMap表示を維持しています", "info");
+        return;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEYS.GMAP_API_KEY, key);
+        await loadGoogleMapsScriptIfNeeded(key);
+        els.adminMenuModal.classList.add("hidden");
+        showToast("Google Maps SDKを読み込みました！", "success");
+      } catch (err) {
+        showToast(err.message || "Google Mapsの読み込みに失敗しました", "error");
+      }
+    });
+
     // =========================================================
     // アプリ起動
     // =========================================================
-    window.addEventListener("DOMContentLoaded", async () => {
+    async function bootApp() {
       initBroadcastSync();
       await connectFirestoreIfConfigured();
       renderAll();
+
+      const savedGmapKey = localStorage.getItem(STORAGE_KEYS.GMAP_API_KEY);
+      if (savedGmapKey) {
+        loadGoogleMapsScriptIfNeeded(savedGmapKey).catch(() => {});
+      }
 
       // 初回訪問時はチュートリアルを表示
       if (localStorage.getItem(STORAGE_KEYS.HIDE_TUTORIAL) !== "true") {
@@ -2134,7 +2136,13 @@
       setTimeout(() => {
         map.invalidateSize();
       }, 200);
-    });
+    }
+
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", bootApp);
+    } else {
+      bootApp();
+    }
   </script>
 </body>
 </html>
