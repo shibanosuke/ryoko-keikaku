@@ -367,6 +367,15 @@
 
         <div id="tutorial-slide-body" class="min-h-[132px] rounded-xl bg-gmap-subtle p-4 space-y-2 border border-gmap-border/70"></div>
 
+        <label class="flex items-center gap-2 text-xs text-gmap-muted cursor-pointer select-none pt-0.5">
+          <input
+            id="tutorial-dont-show-checkbox"
+            type="checkbox"
+            class="w-4 h-4 rounded border-gmap-border text-gmap-blue focus:ring-gmap-blue cursor-pointer"
+          />
+          <span>次回以降表示しない</span>
+        </label>
+
         <div class="flex items-center justify-between pt-1">
           <button
             id="tutorial-prev-btn"
@@ -1556,6 +1565,25 @@
                 const lng = parseFloat(coords[0]);
                 const lat = parseFloat(coords[1]);
                 const title = (first.properties && first.properties.title) || trimmed;
+      /* 国土地理院 + Nominatim で日本国内の検索精度を向上 */
+      async function searchPlaceNominatim(query) {
+        const trimmed = String(query || "").trim();
+        if (!trimmed) return null;
+
+        try {
+          const gsiUrl = `https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(trimmed)}`;
+          const gsiRes = await fetch(gsiUrl);
+          if (gsiRes.ok) {
+            const gsiRows = await gsiRes.json();
+            if (Array.isArray(gsiRows) && gsiRows.length > 0) {
+              const first = gsiRows[0];
+              const coords = first && first.geometry && Array.isArray(first.geometry.coordinates)
+                ? first.geometry.coordinates
+                : null;
+              if (coords && coords.length >= 2) {
+                const lng = parseFloat(coords[0]);
+                const lat = parseFloat(coords[1]);
+                const title = (first.properties && first.properties.title) || trimmed;
                 if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
                   return { lat, lng, shortName: String(title).trim() };
                 }
@@ -1563,25 +1591,6 @@
             }
           }
         } catch (_) {}
-
-        try {
-          const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jp&addressdetails=1&limit=1&q=${encodeURIComponent(trimmed)}`;
-          const nomRes = await fetch(nomUrl, { headers: { Accept: "application/json" } });
-          if (nomRes.ok) {
-            const rows = await nomRes.json();
-            if (Array.isArray(rows) && rows.length > 0) {
-              const top = rows[0];
-              const lat = parseFloat(top.lat);
-              const lng = parseFloat(top.lon);
-              if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
-                const shortName = String(top.name || top.display_name || trimmed).split(",")[0].trim() || trimmed;
-                return { lat, lng, shortName };
-              }
-            }
-      /* 検索は直前の扱いやすい方式に戻す */
-      async function searchPlaceNominatim(query) {
-        const trimmed = String(query || "").trim();
-        if (!trimmed) return null;
 
         try {
           const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jp&limit=1&q=${encodeURIComponent(trimmed)}`;
