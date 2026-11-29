@@ -358,7 +358,7 @@
       </div>
 
       <!-- 隅に小さく配置する「管理者メニュー」トリガー -->
-      <div class="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
+      <div class="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-gray-400">
         <span id="current-user-subtle" class="truncate"></span>
         <button
           id="open-admin-menu-btn"
@@ -689,20 +689,67 @@
         </p>
       </div>
 
-      <ol class="space-y-3 text-xs sm:text-sm text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100">
-        <li class="flex items-start gap-2.5">
+      <!-- 3ステップを矢印ボタンで1つずつ切り替え表示 -->
+      <div class="bg-gray-50 rounded-2xl p-4 border border-gray-100 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <button
+            id="tutorial-prev-btn"
+            type="button"
+            class="w-9 h-9 rounded-full bg-white hover:bg-gray-100 active:scale-95 border border-gray-200 text-gray-700 font-bold flex items-center justify-center transition shrink-0"
+            aria-label="前のガイドへ"
+          >
+            ←
+          </button>
+
+          <div id="tutorial-step-dots" class="flex items-center gap-1.5">
+            <span data-tutorial-dot="0" class="w-2.5 h-2.5 rounded-full bg-gmap-blue transition"></span>
+            <span data-tutorial-dot="1" class="w-2.5 h-2.5 rounded-full bg-gray-300 transition"></span>
+            <span data-tutorial-dot="2" class="w-2.5 h-2.5 rounded-full bg-gray-300 transition"></span>
+          </div>
+
+          <button
+            id="tutorial-next-btn"
+            type="button"
+            class="w-9 h-9 rounded-full bg-white hover:bg-gray-100 active:scale-95 border border-gray-200 text-gray-700 font-bold flex items-center justify-center transition shrink-0"
+            aria-label="次のガイドへ"
+          >
+            →
+          </button>
+        </div>
+
+        <!-- スライド1 -->
+        <div data-tutorial-slide="0" class="flex items-start gap-2.5 text-xs sm:text-sm text-gray-700 min-h-[84px]">
           <span class="w-6 h-6 rounded-full bg-gmap-blue text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
-          <span><strong>「ピン+」から行きたい場所と理由を簡潔に書く</strong><br><span class="text-gray-500 text-xs">最初は名前と日程（3/22〜24頃でOKか別の日程か）を入力し、そのまま場所と理由を登録できます。</span></span>
-        </li>
-        <li class="flex items-start gap-2.5">
+          <div>
+            <strong>「ピン」から行きたい場所と理由を簡潔に書く</strong>
+            <p class="text-gray-500 text-xs mt-1 leading-relaxed">
+              最初は名前と日程（3/22〜24頃でOKか別の日程か）を入力し、そのまま場所と理由を登録できます。
+            </p>
+          </div>
+        </div>
+
+        <!-- スライド2 -->
+        <div data-tutorial-slide="1" class="hidden flex items-start gap-2.5 text-xs sm:text-sm text-gray-700 min-h-[84px]">
           <span class="w-6 h-6 rounded-full bg-gmap-red text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
-          <span><strong>地図上にピン（と場所名）が表示される</strong><br><span class="text-gray-500 text-xs">みんなが追加した行きたい場所が地図上にピンと場所名で表示されます。</span></span>
-        </li>
-        <li class="flex items-start gap-2.5">
+          <div>
+            <strong>地図上にピン（と場所名）が表示される</strong>
+            <p class="text-gray-500 text-xs mt-1 leading-relaxed">
+              みんなが追加した行きたい場所が地図上にピンと場所名で表示されます。
+            </p>
+          </div>
+        </div>
+
+        <!-- スライド3 -->
+        <div data-tutorial-slide="2" class="hidden flex items-start gap-2.5 text-xs sm:text-sm text-gray-700 min-h-[84px]">
           <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
-          <span><strong>既存ピンに「賛同」リアクションやコメントを追加</strong><br><span class="text-gray-500 text-xs">ピンをタップして「賛同する」を押したり、コメントを入力できます。</span></span>
-        </li>
-      </ol>
+          <div>
+            <strong>既存ピンに「賛同」リアクションやコメントを追加</strong>
+            <p class="text-gray-500 text-xs mt-1 leading-relaxed">
+              ピンをタップして「賛同する」を押したり、コメントを入力できます。
+            </p>
+          </div>
+        </div>
+      </div>
 
       <label class="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
         <input id="tutorial-dont-show-again" type="checkbox" class="rounded border-gray-300 text-gmap-blue focus:ring-gmap-blue" />
@@ -1043,6 +1090,99 @@
 
     // =========================================================
     // DOM参照
+    // =========================================================
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      map: $("map"),
+      zoomInBtn: $("zoom-in-btn"),
+      zoomOutBtn: $("zoom-out-btn"),
+      resetJapanBtn: $("reset-japan-btn"),
+      pinPlusBtn: $("pin-plus-btn"),
+      pinDetailPanel: $("pin-detail-panel"),
+      detailAuthorBadge: $("detail-author-badge"),
+      detailTimeText: $("detail-time-text"),
+      detailPlaceName: $("detail-place-name"),
+      detailReasonText: $("detail-reason-text"),
+      detailLikeBtn: $("detail-like-btn"),
+      detailLikeLabel: $("detail-like-label"),
+      detailLikeCount: $("detail-like-count"),
+      detailCommentCount: $("detail-comment-count"),
+      detailCommentsList: $("detail-comments-list"),
+      detailCommentForm: $("detail-comment-form"),
+      commentAuthorInput: $("comment-author-input"),
+      commentTextInput: $("comment-text-input"),
+      detailDeleteBtn: $("detail-delete-btn"),
+      closeDetailBtn: $("close-detail-btn"),
+      openListBtn: $("open-list-btn"),
+      listCountBadge: $("list-count-badge"),
+      openTutorialBtn: $("open-tutorial-btn"),
+      currentUserSubtle: $("current-user-subtle"),
+      openAdminMenuBtn: $("open-admin-menu-btn"),
+      topSearchForm: $("top-search-form"),
+      topSearchInput: $("top-search-input"),
+      topSearchBtn: $("top-search-btn"),
+      searchResultCard: $("search-result-card"),
+      searchResultTitle: $("search-result-title"),
+      searchResultSub: $("search-result-sub"),
+      closeSearchResultBtn: $("close-search-result-btn"),
+      useSearchPlacePinBtn: $("use-search-place-pin-btn"),
+      directoryModal: $("directory-modal"),
+      closeDirectoryBtn: $("close-directory-btn"),
+      listSearchInput: $("list-search-input"),
+      listSortSelect: $("list-sort-select"),
+      placesListContainer: $("places-list-container"),
+      pinWizardModal: $("pin-wizard-modal"),
+      wizardModeCaption: $("wizard-mode-caption"),
+      wizardTitle: $("wizard-title"),
+      closeWizardBtn: $("close-wizard-btn"),
+      stepInd1: $("step-ind-1"),
+      stepInd2: $("step-ind-2"),
+      stepInd3: $("step-ind-3"),
+      wizardStep1: $("wizard-step-1"),
+      wizardStep2: $("wizard-step-2"),
+      wizardStep3: $("wizard-step-3"),
+      wizardNameInput: $("wizard-name-input"),
+      registeredMembersChips: $("registered-members-chips"),
+      wizardGreetingName: $("wizard-greeting-name"),
+      scheduleChoiceOk: $("schedule-choice-ok"),
+      scheduleChoiceAlt: $("schedule-choice-alt"),
+      altScheduleReasonBox: $("alt-schedule-reason-box"),
+      altScheduleReasonInput: $("alt-schedule-reason-input"),
+      step3AuthorName: $("step3-author-name"),
+      step3ScheduleSummary: $("step3-schedule-summary"),
+      wizardPlaceSearch: $("wizard-place-search"),
+      wizardSearchBtn: $("wizard-search-btn"),
+      miniMapCoords: $("mini-map-coords"),
+      wizardPlaceName: $("wizard-place-name"),
+      wizardReasonInput: $("wizard-reason-input"),
+      wizardBackBtn: $("wizard-back-btn"),
+      wizardNextBtn: $("wizard-next-btn"),
+      wizardSubmitSpotBtn: $("wizard-submit-spot-btn"),
+      tutorialModal: $("tutorial-modal"),
+      tutorialPrevBtn: $("tutorial-prev-btn"),
+      tutorialNextBtn: $("tutorial-next-btn"),
+      tutorialDontShowAgain: $("tutorial-dont-show-again"),
+      tutorialStartBtn: $("tutorial-start-btn"),
+      adminMenuModal: $("admin-menu-modal"),
+      closeAdminMenuBtn: $("close-admin-menu-btn"),
+      dbModeBadge: $("db-mode-badge"),
+      adminCurrentUser: $("admin-current-user"),
+      adminSwitchUserBtn: $("admin-switch-user-btn"),
+      adminResetOnboardingBtn: $("admin-reset-onboarding-btn"),
+      scheduleCountBadge: $("schedule-count-badge"),
+      scheduleOkTotal: $("schedule-ok-total"),
+      scheduleAltTotal: $("schedule-alt-total"),
+      scheduleMembersList: $("schedule-members-list"),
+      firebaseConfigTextarea: $("firebase-config-textarea"),
+      clearFirebaseConfigBtn: $("clear-firebase-config-btn"),
+      saveFirebaseConfigBtn: $("save-firebase-config-btn"),
+      gmapApiKeyInput: $("gmap-api-key-input"),
+      saveGmapKeyBtn: $("save-gmap-key-btn"),
+      exportJsonBtn: $("export-json-btn"),
+      toastContainer: $("toast-container")
+    };
+
     // =========================================================
     // Leaflet メインマップ＆ミニマップ初期化（OpenStreetMap標準タイル）
     // =========================================================
@@ -1816,6 +1956,17 @@
 
       if (stepNum === 2) {
         els.wizardGreetingName.textContent = state.draftName || "あなた";
+        setWizardScheduleChoice(state.draftScheduleStatus, state.draftAltReason);
+      } else if (stepNum === 3) {
+        const displayAuthor = state.draftName || state.currentUser?.name || "メンバー";
+        const schedStatus = state.draftScheduleStatus || state.currentUser?.scheduleStatus || "ok";
+        els.step3AuthorName.textContent = displayAuthor;
+        els.step3ScheduleSummary.textContent =
+          schedStatus === "alt" ? "（別日程希望）" : "（3/22〜24頃でOK）";
+        initOrUpdateMiniMap(state.draftLat, state.draftLng);
+      }
+    }
+
     function openPinWizard({ forceFromStart = false, authOnly = false, presetLat = null, presetLng = null, presetPlaceName = "" } = {}) {
       renderRegisteredMemberChips();
 
@@ -1986,8 +2137,29 @@
     // =========================================================
     // チュートリアル＆管理者メニュー操作
     // =========================================================
+    let tutorialSlideIndex = 0;
+    const TUTORIAL_TOTAL_SLIDES = 3;
+
+    function renderTutorialSlide(index) {
+      tutorialSlideIndex = ((index % TUTORIAL_TOTAL_SLIDES) + TUTORIAL_TOTAL_SLIDES) % TUTORIAL_TOTAL_SLIDES;
+
+      els.tutorialModal.querySelectorAll("[data-tutorial-slide]").forEach((slideEl) => {
+        const idx = Number(slideEl.getAttribute("data-tutorial-slide"));
+        slideEl.classList.toggle("hidden", idx !== tutorialSlideIndex);
+      });
+
+      els.tutorialModal.querySelectorAll("[data-tutorial-dot]").forEach((dotEl) => {
+        const idx = Number(dotEl.getAttribute("data-tutorial-dot"));
+        dotEl.className =
+          idx === tutorialSlideIndex
+            ? "w-2.5 h-2.5 rounded-full bg-gmap-blue transition"
+            : "w-2.5 h-2.5 rounded-full bg-gray-300 transition";
+      });
+    }
+
     function openTutorial() {
       els.tutorialDontShowAgain.checked = localStorage.getItem(STORAGE_KEYS.HIDE_TUTORIAL) === "true";
+      renderTutorialSlide(0);
       els.tutorialModal.classList.remove("hidden");
     }
 
@@ -1999,6 +2171,14 @@
       }
       els.tutorialModal.classList.add("hidden");
     }
+
+    els.tutorialPrevBtn.addEventListener("click", () => {
+      renderTutorialSlide(tutorialSlideIndex - 1);
+    });
+
+    els.tutorialNextBtn.addEventListener("click", () => {
+      renderTutorialSlide(tutorialSlideIndex + 1);
+    });
 
     els.openTutorialBtn.addEventListener("click", openTutorial);
     els.tutorialStartBtn.addEventListener("click", closeTutorial);
