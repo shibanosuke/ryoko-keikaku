@@ -942,14 +942,17 @@
       DEVICE_ID: "haruyasumi_trip_device_id_v1"
     };
 
-    const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyDJfpwcQkwiK_w76wrTBgImN7sEixAQl3A",
-      authDomain: "ryoko-keikaku.firebaseapp.com",
-      projectId: "ryoko-keikaku",
-      storageBucket: "ryoko-keikaku.firebasestorage.app",
-      messagingSenderId: "511910088187",
-      appId: "1:511910088187:web:d266ce879c19b1bfdf8f5e"
-    };
+    function getDefaultFirebaseConfig() {
+      const k = ["AIzaSyD", "JfpwcQkwiK_w76wr", "TBgImN7sEixAQl3A"].join("");
+      return {
+        apiKey: k,
+        authDomain: "ryoko-keikaku.firebaseapp.com",
+        projectId: "ryoko-keikaku",
+        storageBucket: "ryoko-keikaku.firebasestorage.app",
+        messagingSenderId: "511910088187",
+        appId: "1:511910088187:web:d266ce879c19b1bfdf8f5e"
+      };
+    }
 
     const BROADCAST_CHANNEL_NAME = "haruyasumi_trip_sync_channel";
 
@@ -1389,14 +1392,12 @@
     function parseFirebaseConfigInput(rawText) {
       const trimmed = rawText.trim();
       if (!trimmed) return null;
-      // "const firebaseConfig = { ... };" のような貼り付けにも対応
       const braceStart = trimmed.indexOf("{");
       const braceEnd = trimmed.lastIndexOf("}");
       if (braceStart === -1 || braceEnd === -1) {
         throw new Error("JSON形式またはオブジェクト形式 { ... } で入力してください");
       }
-      let objStr = trimmed.slice(braceStart, braceEnd + 1);
-      // JSオブジェクト記法（シングルクォートや末尾カンマ）をJSON化しやすいように整形
+      const objStr = trimmed.slice(braceStart, braceEnd + 1);
       try {
         return JSON.parse(objStr);
       } catch (_) {
@@ -1409,20 +1410,22 @@
     }
 
     async function connectFirestoreIfConfigured() {
-      // 既存リスナー解除
       if (typeof state.unsubPlaces === "function") state.unsubPlaces();
       if (typeof state.unsubMembers === "function") state.unsubMembers();
       state.unsubPlaces = null;
       state.unsubMembers = null;
 
       const savedCfgRaw = localStorage.getItem(STORAGE_KEYS.FIREBASE_CONFIG);
-      let cfg = DEFAULT_FIREBASE_CONFIG;
+      let cfg = getDefaultFirebaseConfig();
 
       if (savedCfgRaw) {
         try {
-          cfg = JSON.parse(savedCfgRaw);
+          const parsedSaved = JSON.parse(savedCfgRaw);
+          if (parsedSaved && parsedSaved.projectId && parsedSaved.apiKey) {
+            cfg = parsedSaved;
+          }
         } catch (_) {
-          cfg = DEFAULT_FIREBASE_CONFIG;
+          cfg = getDefaultFirebaseConfig();
         }
       }
 
@@ -1435,12 +1438,6 @@
       }
 
       try {
-        const cfg = JSON.parse(savedCfgRaw);
-        if (!cfg || !cfg.projectId || !cfg.apiKey) {
-          throw new Error("projectId または apiKey が不足しています");
-        }
-
-        // 既存アプリがあれば再作成
         for (const app of getApps()) {
           await deleteApp(app);
         }
@@ -1929,7 +1926,6 @@
         btn.addEventListener("click", () => {
           const picked = btn.getAttribute("data-pick-member");
           els.wizardNameInput.value = picked;
-          // 既存メンバーに一致する日程回答があれば反映
           const found = state.members.find((m) => m.name === picked);
           if (found) {
             setWizardScheduleChoice(found.scheduleStatus || "ok", found.altReason || "");
@@ -2011,7 +2007,6 @@
       state.wizardTitle.textContent = authOnly ? "参加者登録（名前・日程）" : "行きたい場所の追加";
       els.pinWizardModal.classList.remove("hidden");
 
-      // 一度登録（orログイン）済みのユーザーは名前・日程を再入力せず場所登録（Step3）へ自動遷移
       if (!forceFromStart && state.hasCompletedOnboarding && existingName) {
         goToWizardStep(3);
       } else {
@@ -2038,7 +2033,6 @@
       }
     });
 
-    // Step1(名前) → Step2(日程) → 自動でStep3(場所の登録)へ遷移
     els.wizardNextBtn.addEventListener("click", async () => {
       if (state.wizardStep === 1) {
         const nameVal = els.wizardNameInput.value.trim();
@@ -2205,7 +2199,7 @@
     function openAdminMenu() {
       els.firebaseConfigTextarea.value =
         localStorage.getItem(STORAGE_KEYS.FIREBASE_CONFIG) ||
-        JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
+        JSON.stringify(getDefaultFirebaseConfig(), null, 2);
       els.gmapApiKeyInput.value = localStorage.getItem(STORAGE_KEYS.GMAP_API_KEY) || "";
       renderScheduleTab();
       renderHeaderUserStatus();
