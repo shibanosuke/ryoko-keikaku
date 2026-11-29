@@ -1546,25 +1546,6 @@
         goToWizardStep(1);
       }
 
-      /* 国土地理院 + Nominatim + Photon で日本国内の検索精度を向上 */
-      async function searchPlaceNominatim(query) {
-        const trimmed = String(query || "").trim();
-        if (!trimmed) return null;
-
-        try {
-          const gsiUrl = `https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(trimmed)}`;
-          const gsiRes = await fetch(gsiUrl);
-          if (gsiRes.ok) {
-            const gsiRows = await gsiRes.json();
-            if (Array.isArray(gsiRows) && gsiRows.length > 0) {
-              const first = gsiRows[0];
-              const coords = first && first.geometry && Array.isArray(first.geometry.coordinates)
-                ? first.geometry.coordinates
-                : null;
-              if (coords && coords.length >= 2) {
-                const lng = parseFloat(coords[0]);
-                const lat = parseFloat(coords[1]);
-                const title = (first.properties && first.properties.title) || trimmed;
       /* 国土地理院 + Nominatim で日本国内の検索精度を向上 */
       async function searchPlaceNominatim(query) {
         const trimmed = String(query || "").trim();
