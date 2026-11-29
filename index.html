@@ -1,523 +1,566 @@
 <!DOCTYPE html>
 <html lang="ja">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>春休みの旅行計画！</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif']
-          },
-          colors: {
-            gmap: {
-              blue: '#1a73e8',
-              blueHover: '#1557b0',
-              surface: '#ffffff',
-              subtle: '#f8f9fa',
-              border: '#dadce0',
-              text: '#202124',
-              muted: '#5f6368'
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>春休みの旅行計画！</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["'Noto Sans JP'", "'Inter'", "sans-serif"]
+            },
+            colors: {
+              gmap: {
+                blue: "#1a73e8",
+                blueHover: "#1557b0",
+                surface: "#ffffff",
+                subtle: "#f8f9fa",
+                border: "#dadce0",
+                text: "#202124",
+                muted: "#5f6368",
+                green: "#1e8e3e",
+                red: "#d93025",
+                amber: "#f29900"
+              }
+            },
+            boxShadow: {
+              gmapCard: "0 2px 10px rgba(60, 64, 67, 0.22)",
+              gmapFab: "0 6px 18px rgba(26, 115, 232, 0.35)"
             }
-          },
-          boxShadow: {
-            gmap: '0 2px 6px rgba(60, 64, 67, 0.3), 0 1px 2px rgba(60, 64, 67, 0.15)',
-            gmapCard: '0 4px 16px rgba(60, 64, 67, 0.18)',
-            fab: '0 6px 20px rgba(26, 115, 232, 0.42)'
           }
         }
+      };
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: #eef2f6;
+        color: #202124;
       }
-    };
-  </script>
 
-  <style>
-    html, body, #app {
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
-      font-family: 'Noto Sans JP', 'Inter', sans-serif;
-      background-color: #e8eaed;
-      color: #202124;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    #map {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-    }
-
-    #mini-map {
-      width: 100%;
-      height: 210px;
-      border-radius: 12px;
-      z-index: 1;
-    }
-
-    /* ピンの横に場所名を表示するカスタムラベル */
-    .spot-pin-wrapper {
-      background: transparent;
-      border: none;
-    }
-
-    .spot-pin-container {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transform: translate(-14px, -28px);
-      white-space: nowrap;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .spot-pin-marker {
-      width: 28px;
-      height: 28px;
-      border-radius: 9999px 9999px 9999px 4px;
-      transform: rotate(-45deg);
-      background: #ea4335;
-      border: 2.5px solid #ffffff;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.32);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: transform 0.15s ease, background-color 0.15s ease;
-    }
-
-    .spot-pin-marker-inner {
-      width: 8px;
-      height: 8px;
-      border-radius: 9999px;
-      background: #ffffff;
-      transform: rotate(45deg);
-    }
-
-    .spot-pin-label {
-      transform: translateY(-10px);
-      background: rgba(255, 255, 255, 0.96);
-      color: #202124;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 9999px;
-      border: 1px solid rgba(60, 64, 67, 0.18);
-      box-shadow: 0 2px 6px rgba(60, 64, 67, 0.24);
-      line-height: 1.25;
-      max-width: 170px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .spot-pin-container.is-selected .spot-pin-marker {
-      background: #1a73e8;
-      transform: rotate(-45deg) scale(1.15);
-    }
-
-    .spot-pin-container.is-selected .spot-pin-label {
-      background: #1a73e8;
-      color: #ffffff;
-      border-color: #1a73e8;
-    }
-
-    /* 「ピン」ボタンの光彩が拡大して消えるを繰り返すアニメーション */
-    @keyframes pinAuraPulse {
-      0% {
-        box-shadow:
-          0 8px 20px rgba(26, 115, 232, 0.42),
-          0 0 0 0 rgba(59, 130, 246, 0.72),
-          0 0 0 0 rgba(96, 165, 250, 0.45);
+      #map,
+      #mini-map {
+        width: 100%;
+        height: 100%;
+        z-index: 1;
       }
-      75% {
-        box-shadow:
-          0 10px 26px rgba(26, 115, 232, 0.48),
-          0 0 0 18px rgba(59, 130, 246, 0),
-          0 0 12px 24px rgba(96, 165, 250, 0);
+
+      /* ピンの先端を緯度経度座標に正確に合わせる */
+      .spot-pin-wrapper {
+        background: transparent !important;
+        border: none !important;
+        overflow: visible !important;
+        width: 0 !important;
+        height: 0 !important;
       }
-      100% {
-        box-shadow:
-          0 8px 20px rgba(26, 115, 232, 0.42),
-          0 0 0 18px rgba(59, 130, 246, 0),
-          0 0 12px 24px rgba(96, 165, 250, 0);
+
+      .spot-pin-container {
+        position: relative;
+        width: 0;
+        height: 0;
+        cursor: pointer;
+        user-select: none;
       }
-    }
 
-    .pin-aura-btn {
-      animation: pinAuraPulse 2.3s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-    }
+      /* ピンの先端(0,0)が緯度経度と一致するよう配置 */
+      .spot-pin-marker {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 24px;
+        height: 24px;
+        margin-left: -12px;
+        margin-top: -24px;
+        border-radius: 9999px 9999px 9999px 2px;
+        transform: rotate(-45deg);
+        background: #ea4335;
+        border: 2px solid #ffffff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.15s ease, background-color 0.15s ease;
+      }
 
-    .pin-aura-btn:hover,
-    .pin-aura-btn:active {
-      animation-play-state: paused;
-    }
+      .spot-pin-marker-inner {
+        width: 7px;
+        height: 7px;
+        border-radius: 9999px;
+        background: #ffffff;
+        transform: rotate(45deg);
+      }
 
-    .leaflet-control-attribution {
-      font-size: 10px !important;
-      background: rgba(255, 255, 255, 0.78) !important;
-      backdrop-filter: blur(4px);
-    }
-  </style>
-</head>
-<body>
-  <div id="app" class="relative w-full h-full">
-    <!-- 画面いっぱいの日本地図 -->
-    <div id="map"></div>
+      .spot-pin-label {
+        position: absolute;
+        left: 14px;
+        top: -22px;
+        background: rgba(255, 255, 255, 0.96);
+        color: #202124;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 8px;
+        border: 1px solid rgba(60, 64, 67, 0.22);
+        box-shadow: 0 1px 4px rgba(60, 64, 67, 0.18);
+        line-height: 1.25;
+        width: max-content;
+        max-width: 76px;
+        white-space: normal;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
 
-    <!-- 上部ヘッダーカード（Google Map風フローティングバー＋企画概要） -->
-    <header class="fixed top-3 left-3 right-3 z-20 pointer-events-none">
-      <div class="max-w-xl mx-auto pointer-events-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-gmap border border-gmap-border/70 px-3.5 py-2.5">
-        <div class="flex items-start justify-between gap-2">
+      .spot-pin-container.is-selected .spot-pin-marker {
+        background: #1a73e8;
+        transform: rotate(-45deg) scale(1.12);
+        z-index: 5;
+      }
+
+      .spot-pin-container.is-selected .spot-pin-label {
+        background: #1a73e8;
+        color: #ffffff;
+        border-color: #1a73e8;
+        z-index: 5;
+      }
+
+      /* 「ピン」ボタンの光彩が拡大して消えるを繰り返すアニメーション */
+      @keyframes pinAuraPulse {
+        0% {
+          box-shadow:
+            0 8px 20px rgba(37, 99, 235, 0.38),
+            0 0 0 0 rgba(96, 165, 250, 0.75),
+            0 0 0 0 rgba(59, 130, 246, 0.5);
+        }
+        75% {
+          box-shadow:
+            0 10px 24px rgba(37, 99, 235, 0.45),
+            0 0 0 18px rgba(96, 165, 250, 0),
+            0 0 16px 22px rgba(59, 130, 246, 0);
+        }
+        100% {
+          box-shadow:
+            0 8px 20px rgba(37, 99, 235, 0.38),
+            0 0 0 18px rgba(96, 165, 250, 0),
+            0 0 16px 22px rgba(59, 130, 246, 0);
+        }
+      }
+
+      .pin-aura-btn {
+        animation: pinAuraPulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+      }
+
+      .pin-aura-btn:hover {
+        animation-play-state: paused;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="w-full h-full flex flex-col overflow-hidden">
+      <!-- 上部固定ヘッダー（地図の表示範囲を狭める常時表示バー） -->
+      <header class="shrink-0 z-20 bg-white border-b border-gmap-border shadow-sm px-3 py-2">
+        <div class="max-w-xl mx-auto flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
               <h1 class="text-sm sm:text-base font-bold text-gmap-text leading-snug">
                 春休みの旅行計画！
               </h1>
-              <span id="sync-status-badge" class="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                準備中
-              </span>
-            </div>
-            <p class="text-[11px] sm:text-xs text-gmap-muted leading-relaxed mt-0.5">
-              去年と同じ時期（3/22〜24頃）、勉強会グループでの旅行を計画します。①日程 ②行先を検討するのでぜひご協力ください！
-            </p>
-            <div class="mt-1 flex items-center gap-2 text-[11px] text-gmap-muted">
-              <span id="spot-count-text">登録スポット: 0件</span>
-              <span id="current-user-pill" class="hidden text-gmap-blue font-medium"></span>
               <button
                 id="open-admin-btn"
                 type="button"
-                class="text-[10px] text-gray-400 hover:text-gray-600 underline underline-offset-2 ml-auto"
+                class="text-[10px] text-gray-400 hover:text-gray-600 underline underline-offset-2 ml-0.5 cursor-pointer"
               >
                 管理者メニュー
               </button>
             </div>
+            <p class="text-[11px] text-gmap-muted leading-snug mt-0.5">
+              去年と同じ時期（3/22〜24頃）、勉強会グループでの旅行を計画します。①日程 ②行先を検討するのでぜひご協力ください！
+            </p>
           </div>
-
           <div class="flex items-center gap-1.5 shrink-0 pt-0.5">
-            <!-- 一覧を開く三本線アイコン -->
             <button
               id="open-list-btn"
               type="button"
-              aria-label="スポット一覧を開く"
-              class="w-10 h-10 rounded-xl bg-gmap-subtle hover:bg-gray-200/80 active:bg-gray-300/80 text-gmap-text flex items-center justify-center border border-gmap-border/80 transition"
+              aria-label="一覧を開く"
+              class="w-9 h-9 rounded-xl bg-gmap-subtle hover:bg-gray-200 border border-gmap-border flex items-center justify-center text-gmap-text font-bold text-base transition cursor-pointer"
             >
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
+              ☰
             </button>
-
-            <!-- チュートリアル再表示ボタン -->
             <button
               id="open-tutorial-btn"
               type="button"
-              aria-label="使い方を見る"
-              class="w-10 h-10 rounded-xl bg-gmap-subtle hover:bg-gray-200/80 active:bg-gray-300/80 text-gmap-muted font-bold text-sm flex items-center justify-center border border-gmap-border/80 transition"
+              aria-label="はじめかたを開く"
+              class="w-9 h-9 rounded-xl bg-gmap-subtle hover:bg-gray-200 border border-gmap-border flex items-center justify-center text-gmap-text font-bold text-base transition cursor-pointer"
             >
-              ？
+              ?
             </button>
           </div>
         </div>
-      </div>
-    </header>
+      </header>
 
-    <!-- 右下：地図ズーム／日本全体リセット操作 -->
-    <div class="fixed right-3 bottom-24 z-20 flex flex-col bg-white/95 backdrop-blur-md rounded-2xl shadow-gmap border border-gmap-border/70 overflow-hidden">
-      <button
-        id="zoom-in-btn"
-        type="button"
-        aria-label="拡大"
-        class="w-11 h-11 flex items-center justify-center text-gmap-text hover:bg-gray-100 active:bg-gray-200 text-lg font-bold border-b border-gmap-border/60 transition"
-      >
-        +
-      </button>
-      <button
-        id="zoom-out-btn"
-        type="button"
-        aria-label="縮小"
-        class="w-11 h-11 flex items-center justify-center text-gmap-text hover:bg-gray-100 active:bg-gray-200 text-lg font-bold border-b border-gmap-border/60 transition"
-      >
-        −
-      </button>
-      <button
-        id="reset-japan-btn"
-        type="button"
-        aria-label="日本全体を表示"
-        class="w-11 h-11 px-1 flex items-center justify-center text-gmap-blue hover:bg-blue-50 active:bg-blue-100 text-[11px] font-bold transition"
-      >
-        日本
-      </button>
-    </div>
+      <!-- メイン地図エリア -->
+      <main class="relative flex-1 min-h-0 w-full">
+        <div id="map"></div>
 
-    <!-- 右下メインアクション：「ピン」ボタン -->
-    <div class="fixed right-4 bottom-5 z-20">
-      <button
-        id="open-pin-wizard-btn"
-        type="button"
-        class="pin-aura-btn inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-gradient-to-r from-blue-600 via-gmap-blue to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-95 text-white font-bold text-base tracking-wide border-2 border-white/90 transition-transform cursor-pointer"
-      >
-        <span class="text-lg leading-none">📍</span>
-        <span>ピン</span>
-      </button>
-    </div>
-
-    <!-- ピン詳細パネル（賛同リアクション＆コメント） -->
-    <aside
-      id="pin-detail-panel"
-      class="hidden fixed left-3 right-3 bottom-24 z-30 max-w-xl mx-auto bg-white rounded-2xl shadow-gmapCard border border-gmap-border p-4 max-h-[62vh] overflow-y-auto"
-    >
-      <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-gray-100">
-        <div class="min-w-0">
-          <h2 id="detail-place-name" class="text-base font-bold text-gmap-text break-words"></h2>
-          <p id="detail-author-meta" class="text-xs text-gmap-muted mt-0.5"></p>
-        </div>
-        <button
-          id="close-detail-btn"
-          type="button"
-          aria-label="詳細を閉じる"
-          class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gmap-muted flex items-center justify-center shrink-0 font-bold"
+        <!-- ズーム＆日本全体リセットコントロール -->
+        <div
+          class="fixed right-3 bottom-24 z-20 flex flex-col bg-white rounded-xl shadow-gmapCard border border-gmap-border overflow-hidden"
         >
-          ✕
-        </button>
-      </div>
-
-      <div class="mt-3">
-        <p class="text-[11px] font-bold text-gmap-muted uppercase tracking-wider mb-1">行きたい理由</p>
-        <p id="detail-reason-text" class="text-sm text-gmap-text bg-gmap-subtle rounded-xl p-3 leading-relaxed whitespace-pre-wrap"></p>
-      </div>
-
-      <div class="mt-3 flex items-center justify-between gap-2">
-        <button
-          id="detail-like-btn"
-          type="button"
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-bold transition cursor-pointer"
-        >
-          <span>👍</span>
-          <span>賛同する</span>
-          <span id="detail-like-count" class="px-2 py-0.5 rounded-full text-xs bg-black/5">0</span>
-        </button>
-
-        <button
-          id="detail-delete-btn"
-          type="button"
-          class="text-xs text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg transition"
-        >
-          削除
-        </button>
-      </div>
-
-      <div class="mt-4 pt-3 border-t border-gray-100">
-        <p class="text-xs font-bold text-gmap-text mb-2">
-          コメント (<span id="detail-comment-count">0</span>)
-        </p>
-        <div id="detail-comments-list" class="space-y-2 max-h-40 overflow-y-auto pr-0.5"></div>
-
-        <form id="detail-comment-form" class="mt-2.5 flex items-center gap-2">
-          <input
-            id="detail-comment-input"
-            type="text"
-            placeholder="コメントを入力..."
-            class="flex-1 min-w-0 px-3 py-2 text-sm rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
-          />
           <button
-            type="submit"
-            class="px-3.5 py-2 rounded-xl bg-gmap-blue hover:bg-gmap-blueHover text-white text-sm font-bold shrink-0 transition cursor-pointer"
-          >
-            送信
-          </button>
-        </form>
-      </div>
-    </aside>
-
-    <!-- ステップ式「ピン」登録モーダル（①名前 → ②日程 → ③場所＆理由） -->
-    <div
-      id="pin-wizard-modal"
-      class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-3 overflow-y-auto"
-    >
-      <div class="w-full max-w-lg bg-white rounded-2xl shadow-gmapCard border border-gmap-border overflow-hidden my-auto">
-        <div class="px-4 py-3 bg-gmap-subtle border-b border-gmap-border flex items-center justify-between">
-          <div>
-            <p id="wizard-step-label" class="text-[11px] font-bold text-gmap-blue">ステップ 1 / 3</p>
-            <h2 id="wizard-step-title" class="text-base font-bold text-gmap-text">あなたの名前を入力</h2>
-          </div>
-          <button
-            id="close-wizard-btn"
+            id="zoom-in-btn"
             type="button"
-            aria-label="閉じる"
-            class="w-9 h-9 rounded-full hover:bg-gray-200/80 text-gmap-muted flex items-center justify-center font-bold"
+            aria-label="拡大"
+            class="w-10 h-10 flex items-center justify-center text-gmap-text hover:bg-gray-100 text-lg font-bold border-b border-gmap-border cursor-pointer"
+          >
+            +
+          </button>
+          <button
+            id="zoom-out-btn"
+            type="button"
+            aria-label="縮小"
+            class="w-10 h-10 flex items-center justify-center text-gmap-text hover:bg-gray-100 text-lg font-bold border-b border-gmap-border cursor-pointer"
+          >
+            −
+          </button>
+          <button
+            id="reset-japan-btn"
+            type="button"
+            aria-label="日本全体に戻す"
+            class="w-10 h-10 flex items-center justify-center text-gmap-blue hover:bg-blue-50 text-xs font-bold cursor-pointer"
+          >
+            日本
+          </button>
+        </div>
+
+        <!-- 「ピン」追加フローティングボタン -->
+        <button
+          id="open-pin-wizard-btn"
+          type="button"
+          class="pin-aura-btn fixed right-3 bottom-5 z-20 inline-flex items-center gap-1.5 px-5 py-3 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm tracking-wide shadow-gmapFab border border-white/40 transition active:scale-95 cursor-pointer"
+        >
+          <span>📌</span>
+          <span>ピン</span>
+        </button>
+
+        <!-- ピン詳細パネル -->
+        <aside
+          id="pin-detail-panel"
+          class="hidden fixed left-2.5 right-2.5 bottom-3 z-30 max-w-lg mx-auto bg-white rounded-2xl shadow-gmapCard border border-gmap-border flex flex-col max-h-[46vh] overflow-hidden"
+        >
+          <div class="px-3 py-2 border-b border-gray-100 flex items-center justify-between gap-2 bg-white shrink-0">
+            <div class="min-w-0">
+              <h2 id="detail-place-name" class="text-sm font-bold text-gmap-text truncate"></h2>
+              <p id="detail-author-meta" class="text-[10px] text-gmap-muted truncate"></p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                id="detail-like-btn"
+                type="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-bold transition cursor-pointer"
+              >
+                <span>👍</span>
+                <span id="detail-like-count">+0</span>
+              </button>
+              <button
+                id="detail-delete-btn"
+                type="button"
+                class="text-[11px] text-red-600 hover:bg-red-50 px-2 py-1 rounded-lg transition cursor-pointer"
+              >
+                削除
+              </button>
+              <button
+                id="close-detail-btn"
+                type="button"
+                aria-label="詳細を閉じる"
+                class="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-gmap-text flex items-center justify-center font-bold text-xs cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <div class="px-3 py-2 space-y-2 overflow-y-auto flex-1 min-h-0">
+            <p
+              id="detail-reason-text"
+              class="text-xs text-gmap-text bg-gmap-subtle rounded-xl px-2.5 py-1.5 leading-relaxed whitespace-pre-wrap"
+            ></p>
+
+            <div>
+              <p class="text-[10px] font-bold text-gmap-muted mb-1">
+                コメント (<span id="detail-comment-count">0</span>)
+              </p>
+              <div id="detail-comments-list" class="space-y-1 max-h-20 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <form
+            id="detail-comment-form"
+            class="px-3 py-2 border-t border-gray-100 bg-gmap-subtle/60 flex items-center gap-1.5 shrink-0"
+          >
+            <input
+              id="detail-comment-input"
+              type="text"
+              placeholder="コメントを入力..."
+              class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
+            />
+            <button
+              type="submit"
+              class="px-3 py-1.5 rounded-xl bg-gmap-blue hover:bg-gmap-blueHover text-white text-xs font-bold shrink-0 transition cursor-pointer"
+            >
+              送信
+            </button>
+          </form>
+        </aside>
+      </main>
+    </div>
+
+    <!-- トースト通知 -->
+    <div
+      id="toast-banner"
+      class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold text-white shadow-lg pointer-events-none transition"
+    ></div>
+
+    <!-- はじめかた（チュートリアル）モーダル -->
+    <div
+      id="tutorial-modal"
+      class="hidden fixed inset-0 z-40 bg-black/45 flex items-center justify-center p-4"
+    >
+      <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-gmap-border space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-gmap-blue">はじめかたガイド</span>
+          <button
+            id="close-tutorial-x-btn"
+            type="button"
+            class="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-bold flex items-center justify-center cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        <div class="p-4 max-h-[78vh] overflow-y-auto">
-          <!-- ステップ①：名前入力＋登録済みメンバー一覧 -->
-          <div id="wizard-step-1" class="space-y-3">
-            <p class="text-xs text-gmap-muted leading-relaxed bg-blue-50/80 text-blue-900 border border-blue-100 rounded-xl p-3">
-              本名でなくても構いませんが、なるべく誰かわかるものにしてください。
-            </p>
+        <div id="tutorial-slide-body" class="min-h-[132px] rounded-xl bg-gmap-subtle p-4 space-y-2 border border-gmap-border/70"></div>
 
-            <div>
-              <label for="wizard-name-input" class="block text-xs font-bold text-gmap-text mb-1">
-                お名前・ニックネーム
-              </label>
-              <input
-                id="wizard-name-input"
-                type="text"
-                placeholder="例：たろう / 田中（勉強会）"
-                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
-              />
-            </div>
+        <div class="flex items-center justify-between pt-1">
+          <button
+            id="tutorial-prev-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl border border-gmap-border bg-white hover:bg-gray-50 text-xs font-bold disabled:opacity-35 cursor-pointer"
+          >
+            ← 前へ
+          </button>
+          <div id="tutorial-dots" class="flex items-center gap-1.5"></div>
+          <button
+            id="tutorial-next-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl border border-gmap-border bg-white hover:bg-gray-50 text-xs font-bold disabled:opacity-35 cursor-pointer"
+          >
+            次へ →
+          </button>
+        </div>
 
-            <div id="registered-members-box" class="hidden pt-1">
-              <p class="text-[11px] font-bold text-gmap-muted mb-1.5">
-                すでに登録されているメンバー（タップで選択）
-              </p>
-              <div id="registered-members-list" class="flex flex-wrap gap-1.5"></div>
-            </div>
+        <button
+          id="close-tutorial-btn"
+          type="button"
+          class="w-full py-2.5 rounded-xl bg-gmap-blue hover:bg-gmap-blueHover text-white text-sm font-bold transition cursor-pointer"
+        >
+          マップを見てみる
+        </button>
+      </div>
+    </div>
+
+    <!-- ピン登録＆ログインウィザードモーダル -->
+    <div
+      id="pin-wizard-modal"
+      class="hidden fixed inset-0 z-40 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-gmap-border max-h-[90vh] overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div>
+            <p id="wizard-step-label" class="text-[11px] font-bold text-gmap-blue"></p>
+            <h2 id="wizard-step-title" class="text-base font-bold text-gmap-text"></h2>
           </div>
+          <button
+            id="close-wizard-btn"
+            type="button"
+            class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-bold flex items-center justify-center cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
 
-          <!-- ステップ②：日程確認（3/22〜24頃） -->
-          <div id="wizard-step-2" class="hidden space-y-3">
-            <div class="bg-gmap-subtle rounded-xl p-3 border border-gmap-border/70">
-              <p class="text-xs font-bold text-gmap-text">日程についての確認</p>
-              <p class="text-xs text-gmap-muted mt-1 leading-relaxed">
-                去年と同じ時期（<span class="font-bold text-gmap-text">3/22〜24頃</span>）で大丈夫でしょうか？
-              </p>
-            </div>
-
-            <div class="grid grid-cols-1 gap-2">
-              <button
-                id="schedule-choice-ok"
-                type="button"
-                class="w-full text-left px-3.5 py-3 rounded-xl border-2 border-gmap-blue bg-blue-50/60 text-gmap-text transition cursor-pointer"
-              >
-                <div class="font-bold text-sm text-gmap-blue">⭕ 3/22〜24頃でOK</div>
-                <div class="text-xs text-gmap-muted mt-0.5">この日程で進められそうです</div>
-              </button>
-
-              <button
-                id="schedule-choice-alt"
-                type="button"
-                class="w-full text-left px-3.5 py-3 rounded-xl border-2 border-gmap-border bg-white text-gmap-text transition cursor-pointer"
-              >
-                <div class="font-bold text-sm">🗓️ 別の日程がいい</div>
-                <div class="text-xs text-gmap-muted mt-0.5">別日程の希望や理由を入力します</div>
-              </button>
-            </div>
-
-            <div id="alt-schedule-reason-wrap" class="hidden">
-              <label for="alt-schedule-reason-input" class="block text-xs font-bold text-gmap-text mb-1">
-                別の日程がいい理由・希望時期 <span class="text-red-600">*</span>
-              </label>
-              <textarea
-                id="alt-schedule-reason-input"
-                rows="2"
-                placeholder="例：3/22はバイトがあるため、3/24〜26だと助かります"
-                class="w-full px-3 py-2 text-sm rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
-              ></textarea>
-            </div>
+        <!-- ステップ1: 名前入力・選択 -->
+        <div id="wizard-step-1" class="space-y-3">
+          <div>
+            <label for="wizard-name-input" class="block text-xs font-bold text-gmap-text mb-1">
+              お名前
+            </label>
+            <input
+              id="wizard-name-input"
+              type="text"
+              placeholder="例：さとう"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
+            />
           </div>
-
-          <!-- ステップ③：場所の検索／手動位置調整＋場所名＋行きたい理由 -->
-          <div id="wizard-step-3" class="hidden space-y-3">
-            <div class="flex items-center justify-between bg-gmap-subtle px-3 py-2 rounded-xl text-xs">
-              <span class="text-gmap-muted">登録者：<strong id="step3-author-name" class="text-gmap-text"></strong></span>
-              <button
-                id="wizard-reauth-btn"
-                type="button"
-                class="text-gmap-blue font-bold hover:underline"
-              >
-                名前・日程を変更
-              </button>
-            </div>
-
-            <div>
-              <label for="wizard-place-search" class="block text-xs font-bold text-gmap-text mb-1">
-                場所を検索（または下の地図をタップ／ピンをドラッグして調整）
-              </label>
-              <div class="flex gap-2">
-                <input
-                  id="wizard-place-search"
-                  type="text"
-                  placeholder="例：箱根温泉、金沢駅、道後温泉..."
-                  class="flex-1 min-w-0 px-3 py-2 text-sm rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
-                />
-                <button
-                  id="wizard-search-btn"
-                  type="button"
-                  class="px-3.5 py-2 rounded-xl bg-gray-800 hover:bg-gray-900 text-white text-xs font-bold shrink-0 cursor-pointer"
-                >
-                  検索
-                </button>
-              </div>
-            </div>
-
-            <div id="mini-map" class="border border-gmap-border"></div>
-            <p id="wizard-coords-label" class="text-[11px] text-gmap-muted">
-              座標: 35.6812, 139.7671（地図タップまたはピン移動で調整できます）
-            </p>
-
-            <div>
-              <label for="wizard-place-name" class="block text-xs font-bold text-gmap-text mb-1">
-                場所の名前 <span class="text-red-600">*</span>
-              </label>
-              <input
-                id="wizard-place-name"
-                type="text"
-                placeholder="例：京都・嵐山、草津温泉など"
-                class="w-full px-3.5 py-2 text-sm rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
-              />
-            </div>
-
-            <div>
-              <label for="wizard-reason-input" class="block text-xs font-bold text-gmap-text mb-1">
-                そこに行きたい理由 <span class="text-red-600">*</span>
-              </label>
-              <textarea
-                id="wizard-reason-input"
-                rows="3"
-                placeholder="例：みんなで温泉につかりながらゆっくり語りたい！グルメも楽しめそう"
-                class="w-full px-3.5 py-2 text-sm rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
-              ></textarea>
-            </div>
+          <div>
+            <p class="text-[11px] font-bold text-gmap-muted mb-1.5">登録済みのメンバーから選ぶ</p>
+            <div id="wizard-member-chips" class="flex flex-wrap gap-1.5"></div>
           </div>
         </div>
 
-        <div class="px-4 py-3 bg-gmap-subtle border-t border-gmap-border flex items-center justify-between gap-2">
+        <!-- ステップ2: 日程確認 -->
+        <div id="wizard-step-2" class="hidden space-y-3">
+          <p class="text-xs text-gmap-muted leading-relaxed">
+            春休み旅行（3/22〜24頃）の日程について、あなたの都合を教えてください。
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              id="schedule-ok-btn"
+              type="button"
+              class="p-3 rounded-xl border-2 text-left transition cursor-pointer"
+            >
+              <div class="text-xs font-bold">〇 行けそう！</div>
+              <div class="text-[11px] text-gmap-muted mt-0.5">3/22〜24頃で調整可能</div>
+            </button>
+            <button
+              id="schedule-alt-btn"
+              type="button"
+              class="p-3 rounded-xl border-2 text-left transition cursor-pointer"
+            >
+              <div class="text-xs font-bold">△ 別の時期がいいかも</div>
+              <div class="text-[11px] text-gmap-muted mt-0.5">候補日や希望理由を入力</div>
+            </button>
+          </div>
+          <div id="alt-schedule-reason-wrap" class="hidden">
+            <label for="alt-schedule-reason-input" class="block text-xs font-bold text-gmap-text mb-1">
+              希望の日程や理由
+            </label>
+            <input
+              id="alt-schedule-reason-input"
+              type="text"
+              placeholder="例：3月末なら行ける、23日午後から合流可能など"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
+            />
+          </div>
+        </div>
+
+        <!-- ステップ3: スポット場所＆理由登録 -->
+        <div id="wizard-step-3" class="hidden space-y-3">
+          <div class="flex items-center justify-between bg-gmap-subtle px-3 py-2 rounded-xl border border-gmap-border/70">
+            <div class="text-xs">
+              <span class="text-gmap-muted">投稿者：</span>
+              <span id="step3-author-name" class="font-bold text-gmap-text"></span>
+            </div>
+            <button
+              id="wizard-reauth-btn"
+              type="button"
+              class="text-[11px] text-gmap-blue hover:underline font-bold cursor-pointer"
+            >
+              別の名前でログイン
+            </button>
+          </div>
+
+          <div>
+            <label for="wizard-place-search" class="block text-xs font-bold text-gmap-text mb-1">
+              場所を検索して地図を移動
+            </label>
+            <div class="flex gap-1.5">
+              <input
+                id="wizard-place-search"
+                type="text"
+                placeholder="例：箱根湯本、金沢駅、白川郷"
+                class="flex-1 min-w-0 px-3 py-2 text-xs rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
+              />
+              <button
+                id="wizard-search-btn"
+                type="button"
+                class="px-3 py-2 rounded-xl bg-gray-800 hover:bg-gray-900 text-white text-xs font-bold shrink-0 cursor-pointer"
+              >
+                検索
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-gmap-text mb-1">
+              ピンの位置（地図タップまたはドラッグで調整）
+            </p>
+            <div class="h-44 w-full rounded-xl overflow-hidden border border-gmap-border">
+              <div id="mini-map"></div>
+            </div>
+          </div>
+
+          <div>
+            <label for="wizard-place-name" class="block text-xs font-bold text-gmap-text mb-1">
+              行きたい場所の名前 <span class="text-red-600">*</span>
+            </label>
+            <input
+              id="wizard-place-name"
+              type="text"
+              placeholder="例：兼六園、草津温泉"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
+            />
+          </div>
+
+          <div>
+            <label for="wizard-reason-input" class="block text-xs font-bold text-gmap-text mb-1">
+              おすすめ理由・やりたいこと <span class="text-red-600">*</span>
+            </label>
+            <textarea
+              id="wizard-reason-input"
+              rows="2"
+              placeholder="例：春の庭園を散歩したい、みんなで温泉にゆっくり入りたい"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
           <button
             id="wizard-back-btn"
             type="button"
-            class="hidden px-4 py-2.5 rounded-xl border border-gmap-border bg-white hover:bg-gray-100 text-sm font-bold text-gmap-text cursor-pointer"
+            class="px-4 py-2 rounded-xl border border-gmap-border bg-white hover:bg-gray-50 text-xs font-bold cursor-pointer"
           >
             戻る
           </button>
-
-          <div class="ml-auto flex items-center gap-2">
+          <div class="flex-1 flex justify-end gap-2">
             <button
               id="wizard-next-btn"
               type="button"
-              class="px-5 py-2.5 rounded-xl bg-gmap-blue hover:bg-gmap-blueHover text-white text-sm font-bold shadow cursor-pointer"
+              class="px-5 py-2.5 rounded-xl bg-gmap-blue hover:bg-gmap-blueHover text-white text-xs font-bold transition cursor-pointer"
             >
               次へ進む
             </button>
-
             <button
               id="wizard-submit-spot-btn"
               type="button"
-              class="hidden px-5 py-2.5 rounded-xl bg-gmap-blue hover:bg-gmap-blueHover text-white text-sm font-bold shadow cursor-pointer"
+              class="hidden px-5 py-2.5 rounded-xl bg-gmap-green hover:bg-green-700 text-white text-xs font-bold transition cursor-pointer"
             >
               ピンを追加する
             </button>
@@ -526,1586 +569,1422 @@
       </div>
     </div>
 
-    <!-- スポット一覧モーダル（三本線アイコンから表示） -->
+    <!-- 一覧（スポット＆日程回答）モーダル -->
     <div
       id="directory-modal"
-      class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      class="hidden fixed inset-0 z-40 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div class="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-2xl shadow-gmapCard border border-gmap-border max-h-[86vh] flex flex-col overflow-hidden">
-        <div class="px-4 py-3.5 border-b border-gmap-border flex items-center justify-between bg-gmap-subtle">
-          <div class="flex items-center gap-2 min-w-0">
-            <h2 class="text-base font-bold text-gmap-text truncate">行きたい場所一覧</h2>
-            <button
-              id="directory-login-btn"
-              type="button"
-              class="text-xs font-bold text-gmap-blue hover:underline shrink-0"
-            >
-              ログイン
-            </button>
-          </div>
+      <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-gmap-border max-h-[85vh] flex flex-col gap-3">
+        <div class="flex items-center justify-between shrink-0">
+          <h2 class="text-base font-bold text-gmap-text">みんなの候補＆日程回答</h2>
           <button
             id="close-directory-btn"
             type="button"
-            aria-label="一覧を閉じる"
-            class="w-9 h-9 rounded-full hover:bg-gray-200/80 text-gmap-muted flex items-center justify-center font-bold"
+            class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-bold flex items-center justify-center cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        <div class="px-4 py-2.5 border-b border-gray-100 flex items-center gap-2">
-          <input
-            id="list-search-input"
-            type="text"
-            placeholder="場所名や理由・投稿者で検索..."
-            class="flex-1 min-w-0 px-3 py-1.5 text-xs rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
-          />
-          <select
-            id="list-sort-select"
-            class="px-2.5 py-1.5 text-xs rounded-xl border border-gmap-border bg-white text-gmap-text focus:outline-none"
-          >
-            <option value="likes">賛同順</option>
-            <option value="newest">新しい順</option>
-          </select>
-        </div>
-
-        <div id="places-list-container" class="p-4 space-y-2.5 overflow-y-auto flex-1"></div>
-      </div>
-    </div>
-
-    <!-- チュートリアルモーダル（矢印ボタンで3スライド切り替え／閉じるボタンは1つ） -->
-    <div
-      id="tutorial-modal"
-      class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
-    >
-      <div class="w-full max-w-md bg-white rounded-2xl shadow-gmapCard border border-gmap-border overflow-hidden">
-        <div class="px-5 pt-5 pb-3 border-b border-gray-100">
-          <p class="text-[11px] font-bold text-gmap-blue">春休みの旅行計画！ ガイド</p>
-          <h2 class="text-lg font-bold text-gmap-text mt-0.5">このマップの使い方</h2>
-        </div>
-
-        <div class="p-5">
-          <div data-tutorial-slide="0" class="space-y-2">
-            <div class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-blue-100 text-gmap-blue font-bold text-sm">1</div>
-            <h3 class="text-base font-bold text-gmap-text">「ピン」から行きたい場所と理由を登録</h3>
-            <p class="text-xs sm:text-sm text-gmap-muted leading-relaxed">
-              右下の「ピン」ボタンを押すと、名前・日程確認のあとに場所を検索したり地図上でピン位置を調整したりして、行きたい理由を簡潔に書き込めます。
-            </p>
-          </div>
-
-          <div data-tutorial-slide="1" class="hidden space-y-2">
-            <div class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-blue-100 text-gmap-blue font-bold text-sm">2</div>
-            <h3 class="text-base font-bold text-gmap-text">地図上にピンと場所名が表示されます</h3>
-            <p class="text-xs sm:text-sm text-gmap-muted leading-relaxed">
-              みんなが登録した行きたい場所が日本地図上にピンと場所名で表示されます。気になるピンをタップすると理由を確認できます。
-            </p>
-          </div>
-
-          <div data-tutorial-slide="2" class="hidden space-y-2">
-            <div class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-blue-100 text-gmap-blue font-bold text-sm">3</div>
-            <h3 class="text-base font-bold text-gmap-text">「賛同」リアクションやコメントを追加</h3>
-            <p class="text-xs sm:text-sm text-gmap-muted leading-relaxed">
-              すでに登録されているピンに対して「賛同する」リアクションを押したり、コメントを追加して相談を進められます。
-            </p>
-          </div>
-
-          <div class="mt-5 flex items-center justify-between">
-            <button
-              id="tutorial-prev-btn"
-              type="button"
-              aria-label="前の説明へ"
-              class="w-10 h-10 rounded-full border border-gmap-border hover:bg-gray-100 flex items-center justify-center font-bold text-gmap-text cursor-pointer"
-            >
-              ←
-            </button>
-
-            <div class="flex items-center gap-2">
-              <button type="button" data-tutorial-dot="0" aria-label="1枚目" class="w-2.5 h-2.5 rounded-full bg-gmap-blue"></button>
-              <button type="button" data-tutorial-dot="1" aria-label="2枚目" class="w-2.5 h-2.5 rounded-full bg-gray-300"></button>
-              <button type="button" data-tutorial-dot="2" aria-label="3枚目" class="w-2.5 h-2.5 rounded-full bg-gray-300"></button>
-            </div>
-
-            <button
-              id="tutorial-next-btn"
-              type="button"
-              aria-label="次の説明へ"
-              class="w-10 h-10 rounded-full border border-gmap-border hover:bg-gray-100 flex items-center justify-center font-bold text-gmap-text cursor-pointer"
-            >
-              →
-            </button>
-          </div>
-        </div>
-
-        <div class="px-5 py-3.5 bg-gmap-subtle border-t border-gmap-border">
+        <div class="flex gap-1.5 bg-gmap-subtle p-1 rounded-xl shrink-0">
           <button
-            id="tutorial-start-btn"
+            id="tab-spots-btn"
             type="button"
-            class="w-full py-2.5 rounded-xl bg-gmap-blue hover:bg-gmap-blueHover text-white text-sm font-bold transition cursor-pointer"
+            class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-gmap-blue shadow-sm cursor-pointer"
           >
-            マップを見てみる
+            スポット一覧
+          </button>
+          <button
+            id="tab-schedules-btn"
+            type="button"
+            class="flex-1 py-1.5 rounded-lg text-xs font-bold text-gmap-muted hover:text-gmap-text cursor-pointer"
+          >
+            日程回答
           </button>
         </div>
+
+        <div id="spot-list-container" class="flex-1 overflow-y-auto space-y-2 pr-0.5"></div>
+        <div id="schedule-list-container" class="hidden flex-1 overflow-y-auto space-y-2 pr-0.5"></div>
       </div>
     </div>
 
     <!-- 管理者メニューモーダル -->
     <div
       id="admin-modal"
-      class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-3 overflow-y-auto"
+      class="hidden fixed inset-0 z-40 bg-black/45 flex items-center justify-center p-4"
     >
-      <div class="w-full max-w-lg bg-white rounded-2xl shadow-gmapCard border border-gmap-border overflow-hidden my-auto">
-        <div class="px-4 py-3 bg-gmap-subtle border-b border-gmap-border flex items-center justify-between">
+      <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-gmap-border max-h-[88vh] overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between">
           <h2 class="text-base font-bold text-gmap-text">管理者メニュー</h2>
           <button
             id="close-admin-btn"
             type="button"
-            aria-label="閉じる"
-            class="w-9 h-9 rounded-full hover:bg-gray-200/80 text-gmap-muted flex items-center justify-center font-bold"
+            class="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-bold flex items-center justify-center cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        <div class="p-4 space-y-4 max-h-[78vh] overflow-y-auto text-xs">
-          <div>
-            <p class="font-bold text-gmap-text mb-1.5">日程回答の状況</p>
-            <div id="admin-schedule-summary" class="space-y-1.5 bg-gmap-subtle p-3 rounded-xl border border-gmap-border/70"></div>
-          </div>
-
-          <div>
-            <label for="admin-firebase-config" class="block font-bold text-gmap-text mb-1">
-              Firebase Firestore 接続設定（任意・上書き用）
-            </label>
-            <textarea
-              id="admin-firebase-config"
-              rows="5"
-              placeholder='const firebaseConfig = { apiKey: "...", projectId: "ryoko-keikaku", ... };'
-              class="w-full p-2.5 font-mono text-[11px] rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
-            ></textarea>
-            <div class="mt-2 flex flex-wrap gap-2">
-              <button
-                id="save-firebase-config-btn"
-                type="button"
-                class="px-3.5 py-2 rounded-xl bg-gmap-blue hover:bg-gmap-blueHover text-white font-bold cursor-pointer"
-              >
-                保存してFirebase接続
-              </button>
-              <button
-                id="clear-firebase-config-btn"
-                type="button"
-                class="px-3 py-2 rounded-xl border border-gmap-border bg-white hover:bg-gray-100 text-gmap-text font-bold cursor-pointer"
-              >
-                上書き解除
-              </button>
-            </div>
-          </div>
-
-          <div class="pt-2 border-t border-gray-100 flex flex-wrap gap-2">
+        <div class="space-y-1.5">
+          <label for="admin-firebase-input" class="block text-xs font-bold text-gmap-text">
+            Firebase Firestore 接続設定（任意の上書き）
+          </label>
+          <textarea
+            id="admin-firebase-input"
+            rows="5"
+            placeholder='{"apiKey":"...","projectId":"ryoko-keikaku",...}'
+            class="w-full px-3 py-2 text-[11px] font-mono rounded-xl border border-gmap-border focus:outline-none focus:border-gmap-blue"
+          ></textarea>
+          <div class="flex gap-2">
             <button
-              id="export-json-btn"
+              id="admin-save-firebase-btn"
               type="button"
-              class="px-3 py-2 rounded-xl border border-gmap-border bg-gmap-subtle hover:bg-gray-200/70 text-gmap-text font-bold cursor-pointer"
+              class="flex-1 py-2 rounded-xl bg-gmap-blue hover:bg-gmap-blueHover text-white text-xs font-bold cursor-pointer"
             >
-              JSONバックアップ
+              保存してFirebase接続
             </button>
             <button
-              id="reset-local-session-btn"
+              id="admin-clear-firebase-btn"
               type="button"
-              class="px-3 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-bold cursor-pointer"
+              class="px-3 py-2 rounded-xl border border-gmap-border hover:bg-gray-50 text-xs font-bold cursor-pointer"
             >
-              自分の端末のログイン情報をリセット
+              デフォルトに戻す
             </button>
           </div>
+        </div>
+
+        <div class="pt-3 border-t border-gray-100 flex flex-wrap gap-2">
+          <button
+            id="admin-export-json-btn"
+            type="button"
+            class="px-3 py-2 rounded-xl border border-gmap-border hover:bg-gray-50 text-xs font-bold cursor-pointer"
+          >
+            JSONダウンロード
+          </button>
+          <button
+            id="admin-reset-local-btn"
+            type="button"
+            class="px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold cursor-pointer"
+          >
+            ローカルデータ初期化
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- トースト通知 -->
-    <div
-      id="toast-message"
-      class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full text-xs font-bold text-white shadow-lg transition pointer-events-none"
-    ></div>
-  </div>
+    <script type="module">
+      const STORAGE_KEYS = {
+        USER: "ryoko_keikaku_user_v1",
+        FIREBASE_CONFIG: "ryoko_keikaku_firebase_cfg_v1",
+        LOCAL_PLACES: "ryoko_keikaku_local_places_v1",
+        LOCAL_MEMBERS: "ryoko_keikaku_local_members_v1"
+      };
 
-  <script type="module">
-    const STORAGE_KEYS = {
-      USER: "haruyasumi_trip_user_v1",
-      TUTORIAL_SEEN: "haruyasumi_trip_tutorial_seen_v1",
-      CUSTOM_FIREBASE_CFG: "haruyasumi_trip_custom_firebase_cfg_v1",
-      LOCAL_PLACES: "haruyasumi_trip_local_places_v1",
-      LOCAL_MEMBERS: "haruyasumi_trip_local_members_v1"
-    };
+      const DEFAULT_FIREBASE_CONFIG = {
+        apiKey: ["AIzaSyDJ", "fpwcQkwiK_w76", "wrTBgImN7s", "EixAQl3A"].join(""),
+        authDomain: "ryoko-keikaku.firebaseapp.com",
+        projectId: "ryoko-keikaku",
+        storageBucket: "ryoko-keikaku.firebasestorage.app",
+        messagingSenderId: "511910088187",
+        appId: "1:511910088187:web:d266ce879c19b1bfdf8f5e"
+      };
 
-    const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: ["AIzaSyDJfpwcQkwiK", "w76wrTBgImN7sEixAQl3A"].join("_"),
-      authDomain: "ryoko-keikaku.firebaseapp.com",
-      projectId: "ryoko-keikaku",
-      storageBucket: "ryoko-keikaku.firebasestorage.app",
-      messagingSenderId: "511910088187",
-      appId: "1:511910088187:web:d266ce879c19b1bfdf8f5e"
-    };
-
-    const SAMPLE_PLACES = [
-      {
-        id: "sample-kyoto",
-        placeName: "京都・嵐山",
-        reason: "竹林や渡月橋を散歩しながら、湯豆腐や抹茶スイーツを楽しみたい！",
-        authorName: "さとう",
-        lat: 35.0116,
-        lng: 135.6761,
-        likedBy: ["さとう", "たなか"],
-        comments: [
-          { id: "c-1", authorName: "たなか", text: "春の嵐山いいですね！朝早めに行くと空いてそう", createdAt: Date.now() - 3600000 * 5 }
-        ],
-        createdAt: Date.now() - 3600000 * 12
-      },
-      {
-        id: "sample-hakone",
-        placeName: "箱根温泉",
-        reason: "露天風呂でゆっくり疲れを取りつつ、芦ノ湖や美術館めぐりをしたいです。",
-        authorName: "たなか",
-        lat: 35.2324,
-        lng: 139.1069,
-        likedBy: ["たなか", "すずき"],
-        comments: [],
-        createdAt: Date.now() - 3600000 * 8
-      },
-      {
-        id: "sample-kanazawa",
-        placeName: "金沢・ひがし茶屋街",
-        reason: "海鮮丼や加賀料理、兼六園などおいしいものと街並みを満喫したい！",
-        authorName: "すずき",
-        lat: 36.5724,
-        lng: 136.6667,
-        likedBy: ["さとう"],
-        comments: [
-          { id: "c-2", authorName: "さとう", text: "のどぐろと海鮮気になります！", createdAt: Date.now() - 3600000 * 2 }
-        ],
-        createdAt: Date.now() - 3600000 * 4
-      }
-    ];
-
-    const SAMPLE_MEMBERS = [
-      { name: "さとう", scheduleStatus: "ok", altReason: "", updatedAt: Date.now() - 3600000 * 12 },
-      { name: "たなか", scheduleStatus: "ok", altReason: "", updatedAt: Date.now() - 3600000 * 8 },
-      { name: "すずき", scheduleStatus: "alt", altReason: "3/24は午後から予定があるため、3/22〜23中心だと嬉しいです", updatedAt: Date.now() - 3600000 * 4 }
-    ];
-
-    const els = {
-      syncStatusBadge: document.getElementById("sync-status-badge"),
-      spotCountText: document.getElementById("spot-count-text"),
-      currentUserPill: document.getElementById("current-user-pill"),
-      openAdminBtn: document.getElementById("open-admin-btn"),
-      openListBtn: document.getElementById("open-list-btn"),
-      openTutorialBtn: document.getElementById("open-tutorial-btn"),
-      zoomInBtn: document.getElementById("zoom-in-btn"),
-      zoomOutBtn: document.getElementById("zoom-out-btn"),
-      resetJapanBtn: document.getElementById("reset-japan-btn"),
-      openPinWizardBtn: document.getElementById("open-pin-wizard-btn"),
-
-      pinDetailPanel: document.getElementById("pin-detail-panel"),
-      detailPlaceName: document.getElementById("detail-place-name"),
-      detailAuthorMeta: document.getElementById("detail-author-meta"),
-      detailReasonText: document.getElementById("detail-reason-text"),
-      detailLikeBtn: document.getElementById("detail-like-btn"),
-      detailLikeCount: document.getElementById("detail-like-count"),
-      detailDeleteBtn: document.getElementById("detail-delete-btn"),
-      detailCommentCount: document.getElementById("detail-comment-count"),
-      detailCommentsList: document.getElementById("detail-comments-list"),
-      detailCommentForm: document.getElementById("detail-comment-form"),
-      detailCommentInput: document.getElementById("detail-comment-input"),
-      closeDetailBtn: document.getElementById("close-detail-btn"),
-
-      pinWizardModal: document.getElementById("pin-wizard-modal"),
-      closeWizardBtn: document.getElementById("close-wizard-btn"),
-      wizardStepLabel: document.getElementById("wizard-step-label"),
-      wizardStepTitle: document.getElementById("wizard-step-title"),
-      wizardStep1: document.getElementById("wizard-step-1"),
-      wizardStep2: document.getElementById("wizard-step-2"),
-      wizardStep3: document.getElementById("wizard-step-3"),
-      wizardNameInput: document.getElementById("wizard-name-input"),
-      registeredMembersBox: document.getElementById("registered-members-box"),
-      registeredMembersList: document.getElementById("registered-members-list"),
-      scheduleChoiceOk: document.getElementById("schedule-choice-ok"),
-      scheduleChoiceAlt: document.getElementById("schedule-choice-alt"),
-      altScheduleReasonWrap: document.getElementById("alt-schedule-reason-wrap"),
-      altScheduleReasonInput: document.getElementById("alt-schedule-reason-input"),
-      step3AuthorName: document.getElementById("step3-author-name"),
-      wizardReauthBtn: document.getElementById("wizard-reauth-btn"),
-      wizardPlaceSearch: document.getElementById("wizard-place-search"),
-      wizardSearchBtn: document.getElementById("wizard-search-btn"),
-      wizardCoordsLabel: document.getElementById("wizard-coords-label"),
-      wizardPlaceName: document.getElementById("wizard-place-name"),
-      wizardReasonInput: document.getElementById("wizard-reason-input"),
-      wizardBackBtn: document.getElementById("wizard-back-btn"),
-      wizardNextBtn: document.getElementById("wizard-next-btn"),
-      wizardSubmitSpotBtn: document.getElementById("wizard-submit-spot-btn"),
-
-      directoryModal: document.getElementById("directory-modal"),
-      closeDirectoryBtn: document.getElementById("close-directory-btn"),
-      directoryLoginBtn: document.getElementById("directory-login-btn"),
-      listSearchInput: document.getElementById("list-search-input"),
-      listSortSelect: document.getElementById("list-sort-select"),
-      placesListContainer: document.getElementById("places-list-container"),
-
-      tutorialModal: document.getElementById("tutorial-modal"),
-      tutorialPrevBtn: document.getElementById("tutorial-prev-btn"),
-      tutorialNextBtn: document.getElementById("tutorial-next-btn"),
-      tutorialStartBtn: document.getElementById("tutorial-start-btn"),
-
-      adminModal: document.getElementById("admin-modal"),
-      closeAdminBtn: document.getElementById("close-admin-btn"),
-      adminScheduleSummary: document.getElementById("admin-schedule-summary"),
-      adminFirebaseConfig: document.getElementById("admin-firebase-config"),
-      saveFirebaseConfigBtn: document.getElementById("save-firebase-config-btn"),
-      clearFirebaseConfigBtn: document.getElementById("clear-firebase-config-btn"),
-      exportJsonBtn: document.getElementById("export-json-btn"),
-      resetLocalSessionBtn: document.getElementById("reset-local-session-btn"),
-
-      toastMessage: document.getElementById("toast-message")
-    };
-
-    function loadJsonStorage(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        if (!raw) return fallback;
-        return JSON.parse(raw);
-      } catch (_) {
-        return fallback;
-      }
-    }
-
-    function saveJsonStorage(key, value) {
-      try {
-        localStorage.setItem(key, JSON.stringify(value));
-      } catch (_) {}
-    }
-
-    const state = {
-      currentUser: loadJsonStorage(STORAGE_KEYS.USER, null),
-      places: [],
-      members: [],
-      selectedSpotId: null,
-      wizardStep: 1,
-      draftName: "",
-      draftScheduleStatus: "ok",
-      draftAltReason: "",
-      draftLat: 36.2048,
-      draftLng: 138.2529,
-      pendingActionAfterAuth: null,
-      dbMode: "local",
-      projectId: DEFAULT_FIREBASE_CONFIG.projectId
-    };
-
-    let mainMap = null;
-    let mainMarkersLayer = null;
-    let miniMap = null;
-    let miniMarker = null;
-    let firestoreUnsubscribePlaces = null;
-    let firestoreUnsubscribeMembers = null;
-    let firebaseRuntime = null;
-    let toastTimer = null;
-    const broadcastChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("haruyasumi_trip_sync_v1") : null;
-
-    function showToast(msg, type = "info") {
-      if (!els.toastMessage) return;
-      els.toastMessage.textContent = msg;
-      els.toastMessage.className = "fixed top-24 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full text-xs font-bold text-white shadow-lg transition";
-      if (type === "error") {
-        els.toastMessage.classList.add("bg-red-600");
-      } else if (type === "success") {
-        els.toastMessage.classList.add("bg-emerald-600");
-      } else {
-        els.toastMessage.classList.add("bg-gray-900");
-      }
-      els.toastMessage.classList.remove("hidden");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        els.toastMessage.classList.add("hidden");
-      }, 2600);
-    }
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function updateHeaderMeta() {
-      if (els.spotCountText) {
-        els.spotCountText.textContent = `登録スポット: ${state.places.length}件`;
-      }
-      if (els.currentUserPill) {
-        if (state.currentUser && state.currentUser.name) {
-          els.currentUserPill.textContent = `参加中: ${state.currentUser.name}`;
-          els.currentUserPill.classList.remove("hidden");
-        } else {
-          els.currentUserPill.textContent = "";
-          els.currentUserPill.classList.add("hidden");
+      const TUTORIAL_SLIDES = [
+        {
+          step: "STEP 1",
+          title: "まずは名前を入力して日程を確認",
+          desc: "右下の「ピン」ボタンを押すと、最初にお名前と春休み旅行（3/22〜24頃）の日程回答を選べます。一度登録すれば次回からは名前だけでOKです。"
+        },
+        {
+          step: "STEP 2",
+          title: "行きたい場所にピンを立てよう",
+          desc: "地名検索や地図タップで位置を合わせて、行きたい場所とおすすめ理由を投稿しましょう。みんなのピンは地図と一覧でリアルタイム共有されます。"
+        },
+        {
+          step: "STEP 3",
+          title: "賛同「+1」やコメントで相談しよう",
+          desc: "気になるピンをタップすると詳細が開きます。ほかの人の候補には「👍 +1」で賛同したり、コメントで日程やルートを相談したりできます。"
         }
-      }
-      if (els.syncStatusBadge) {
-        if (state.dbMode === "firestore") {
-          els.syncStatusBadge.className = "inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200";
-          els.syncStatusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Firestore (${escapeHtml(state.projectId)})`;
-        } else {
-          els.syncStatusBadge.className = "inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200";
-          els.syncStatusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>ローカル共有`;
-        }
-      }
-    }
+      ];
 
-    function initLocalFallbackData() {
-      const storedPlaces = loadJsonStorage(STORAGE_KEYS.LOCAL_PLACES, null);
-      const storedMembers = loadJsonStorage(STORAGE_KEYS.LOCAL_MEMBERS, null);
-      state.places = Array.isArray(storedPlaces) && storedPlaces.length > 0 ? storedPlaces : SAMPLE_PLACES.slice();
-      state.members = Array.isArray(storedMembers) && storedMembers.length > 0 ? storedMembers : SAMPLE_MEMBERS.slice();
-      if (!Array.isArray(storedPlaces)) {
-        saveJsonStorage(STORAGE_KEYS.LOCAL_PLACES, state.places);
-      }
-      if (!Array.isArray(storedMembers)) {
-        saveJsonStorage(STORAGE_KEYS.LOCAL_MEMBERS, state.members);
-      }
-      renderAll();
-    }
+      let firebaseSdk = null;
+      let firestoreDb = null;
+      let unsubPlaces = null;
+      let unsubMembers = null;
+      let mainMap = null;
+      let mainMarkersLayer = null;
+      let miniMap = null;
+      let miniMarker = null;
+      let tutorialSlideIndex = 0;
 
-    function notifyLocalBroadcast() {
-      if (broadcastChannel) {
+      const els = {
+        openAdminBtn: document.getElementById("open-admin-btn"),
+        openListBtn: document.getElementById("open-list-btn"),
+        openTutorialBtn: document.getElementById("open-tutorial-btn"),
+        zoomInBtn: document.getElementById("zoom-in-btn"),
+        zoomOutBtn: document.getElementById("zoom-out-btn"),
+        resetJapanBtn: document.getElementById("reset-japan-btn"),
+        openPinWizardBtn: document.getElementById("open-pin-wizard-btn"),
+        pinDetailPanel: document.getElementById("pin-detail-panel"),
+        detailPlaceName: document.getElementById("detail-place-name"),
+        detailAuthorMeta: document.getElementById("detail-author-meta"),
+        detailLikeBtn: document.getElementById("detail-like-btn"),
+        detailLikeCount: document.getElementById("detail-like-count"),
+        detailDeleteBtn: document.getElementById("detail-delete-btn"),
+        closeDetailBtn: document.getElementById("close-detail-btn"),
+        detailReasonText: document.getElementById("detail-reason-text"),
+        detailCommentCount: document.getElementById("detail-comment-count"),
+        detailCommentsList: document.getElementById("detail-comments-list"),
+        detailCommentForm: document.getElementById("detail-comment-form"),
+        detailCommentInput: document.getElementById("detail-comment-input"),
+        toastBanner: document.getElementById("toast-banner"),
+        tutorialModal: document.getElementById("tutorial-modal"),
+        tutorialSlideBody: document.getElementById("tutorial-slide-body"),
+        tutorialDots: document.getElementById("tutorial-dots"),
+        tutorialPrevBtn: document.getElementById("tutorial-prev-btn"),
+        tutorialNextBtn: document.getElementById("tutorial-next-btn"),
+        closeTutorialBtn: document.getElementById("close-tutorial-btn"),
+        closeTutorialXBtn: document.getElementById("close-tutorial-x-btn"),
+        pinWizardModal: document.getElementById("pin-wizard-modal"),
+        closeWizardBtn: document.getElementById("close-wizard-btn"),
+        wizardStepLabel: document.getElementById("wizard-step-label"),
+        wizardStepTitle: document.getElementById("wizard-step-title"),
+        wizardStep1: document.getElementById("wizard-step-1"),
+        wizardStep2: document.getElementById("wizard-step-2"),
+        wizardStep3: document.getElementById("wizard-step-3"),
+        wizardNameInput: document.getElementById("wizard-name-input"),
+        wizardMemberChips: document.getElementById("wizard-member-chips"),
+        scheduleOkBtn: document.getElementById("schedule-ok-btn"),
+        scheduleAltBtn: document.getElementById("schedule-alt-btn"),
+        altScheduleReasonWrap: document.getElementById("alt-schedule-reason-wrap"),
+        altScheduleReasonInput: document.getElementById("alt-schedule-reason-input"),
+        step3AuthorName: document.getElementById("step3-author-name"),
+        wizardReauthBtn: document.getElementById("wizard-reauth-btn"),
+        wizardPlaceSearch: document.getElementById("wizard-place-search"),
+        wizardSearchBtn: document.getElementById("wizard-search-btn"),
+        wizardPlaceName: document.getElementById("wizard-place-name"),
+        wizardReasonInput: document.getElementById("wizard-reason-input"),
+        wizardBackBtn: document.getElementById("wizard-back-btn"),
+        wizardNextBtn: document.getElementById("wizard-next-btn"),
+        wizardSubmitSpotBtn: document.getElementById("wizard-submit-spot-btn"),
+        directoryModal: document.getElementById("directory-modal"),
+        closeDirectoryBtn: document.getElementById("close-directory-btn"),
+        tabSpotsBtn: document.getElementById("tab-spots-btn"),
+        tabSchedulesBtn: document.getElementById("tab-schedules-btn"),
+        spotListContainer: document.getElementById("spot-list-container"),
+        scheduleListContainer: document.getElementById("schedule-list-container"),
+        adminModal: document.getElementById("admin-modal"),
+        closeAdminBtn: document.getElementById("close-admin-btn"),
+        adminFirebaseInput: document.getElementById("admin-firebase-input"),
+        adminSaveFirebaseBtn: document.getElementById("admin-save-firebase-btn"),
+        adminClearFirebaseBtn: document.getElementById("admin-clear-firebase-btn"),
+        adminExportJsonBtn: document.getElementById("admin-export-json-btn"),
+        adminResetLocalBtn: document.getElementById("admin-reset-local-btn")
+      };
+
+      const state = {
+        currentUser: loadJsonStorage(STORAGE_KEYS.USER, null),
+        places: [],
+        members: [],
+        selectedSpotId: null,
+        wizardStep: 1,
+        loginOnlyMode: false,
+        draftName: "",
+        draftScheduleStatus: "ok",
+        draftAltReason: "",
+        draftLat: 36.2048,
+        draftLng: 138.2529,
+        pendingActionAfterAuth: null,
+        dbMode: "local",
+        projectId: DEFAULT_FIREBASE_CONFIG.projectId
+      };
+
+      let toastTimer = null;
+
+      function loadJsonStorage(key, fallback) {
         try {
-          broadcastChannel.postMessage({ type: "updated", ts: Date.now() });
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          return JSON.parse(raw);
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function saveJsonStorage(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
         } catch (_) {}
       }
-    }
 
-    if (broadcastChannel) {
-      broadcastChannel.onmessage = () => {
-        if (state.dbMode !== "firestore") {
-          state.places = loadJsonStorage(STORAGE_KEYS.LOCAL_PLACES, SAMPLE_PLACES.slice());
-          state.members = loadJsonStorage(STORAGE_KEYS.LOCAL_MEMBERS, SAMPLE_MEMBERS.slice());
-          renderAll();
-        }
-      };
-    }
-
-    function parseFirebaseConfigInput(rawText) {
-      if (!rawText || typeof rawText !== "string") return null;
-      const cleaned = rawText
-        .replace(/const\s+firebaseConfig\s*=\s*/i, "")
-        .replace(/export\s+const\s+firebaseConfig\s*=\s*/i, "")
-        .replace(/;\s*$/, "")
-        .trim();
-      if (!cleaned) return null;
-
-      try {
-        const jsonCandidate = cleaned
-          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
-          .replace(/'/g, '"')
-          .replace(/,\s*([}\]])/g, "$1");
-        const parsed = JSON.parse(jsonCandidate);
-        if (parsed && parsed.projectId && parsed.apiKey) {
-          return parsed;
-        }
-      } catch (_) {}
-
-      try {
-        const fn = new Function(`return (${cleaned});`);
-        const evaluated = fn();
-        if (evaluated && evaluated.projectId && evaluated.apiKey) {
-          return evaluated;
-        }
-      } catch (_) {}
-
-      return null;
-    }
-
-    async function ensureFirebaseSdk() {
-      if (firebaseRuntime) return firebaseRuntime;
-      const [appMod, fsMod] = await Promise.all([
-        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
-        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
-      ]);
-      firebaseRuntime = {
-        ...appMod,
-        ...fsMod
-      };
-      return firebaseRuntime;
-    }
-
-    function teardownFirestoreListeners() {
-      if (typeof firestoreUnsubscribePlaces === "function") {
-        try { firestoreUnsubscribePlaces(); } catch (_) {}
-        firestoreUnsubscribePlaces = null;
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
       }
-      if (typeof firestoreUnsubscribeMembers === "function") {
-        try { firestoreUnsubscribeMembers(); } catch (_) {}
-        firestoreUnsubscribeMembers = null;
+
+      function showToast(message, type = "info") {
+        if (!els.toastBanner) return;
+        const colorClasses = {
+          success: "bg-gmap-green",
+          error: "bg-gmap-red",
+          info: "bg-gmap-blue"
+        };
+        els.toastBanner.className = `fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold text-white shadow-lg transition ${colorClasses[type] || colorClasses.info}`;
+        els.toastBanner.textContent = message;
+        els.toastBanner.classList.remove("hidden");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastBanner.classList.add("hidden");
+        }, 2600);
       }
-    }
 
-    async function connectFirestoreIfConfigured() {
-      teardownFirestoreListeners();
-      const customRaw = localStorage.getItem(STORAGE_KEYS.CUSTOM_FIREBASE_CFG);
-      const parsedCustom = customRaw ? parseFirebaseConfigInput(customRaw) : null;
-      const activeConfig = parsedCustom || DEFAULT_FIREBASE_CONFIG;
+      function renderTutorialSlide() {
+        if (!els.tutorialSlideBody || !els.tutorialDots) return;
+        const total = TUTORIAL_SLIDES.length;
+        tutorialSlideIndex = Math.max(0, Math.min(total - 1, tutorialSlideIndex));
+        const item = TUTORIAL_SLIDES[tutorialSlideIndex];
 
-      try {
-        const sdk = await ensureFirebaseSdk();
-        const existingApps = sdk.getApps ? sdk.getApps() : [];
-        for (const oldApp of existingApps) {
-          try {
-            if (typeof sdk.deleteApp === "function") {
-              await sdk.deleteApp(oldApp);
+        els.tutorialSlideBody.innerHTML = `
+          <div class="text-[11px] font-bold text-gmap-blue">${escapeHtml(item.step)} (${tutorialSlideIndex + 1} / ${total})</div>
+          <h3 class="text-sm font-bold text-gmap-text">${escapeHtml(item.title)}</h3>
+          <p class="text-xs text-gmap-muted leading-relaxed">${escapeHtml(item.desc)}</p>
+        `;
+
+        els.tutorialDots.innerHTML = TUTORIAL_SLIDES.map(
+          (_, idx) => `
+            <button
+              type="button"
+              data-slide-idx="${idx}"
+              aria-label="スライド ${idx + 1}"
+              class="h-2 rounded-full transition-all cursor-pointer ${
+                idx === tutorialSlideIndex ? "w-5 bg-gmap-blue" : "w-2 bg-gray-300"
+              }"
+            ></button>
+          `
+        ).join("");
+
+        els.tutorialDots.querySelectorAll("button[data-slide-idx]").forEach((dot) => {
+          dot.addEventListener("click", () => {
+            tutorialSlideIndex = Number(dot.getAttribute("data-slide-idx")) || 0;
+            renderTutorialSlide();
+          });
+        });
+
+        if (els.tutorialPrevBtn) els.tutorialPrevBtn.disabled = tutorialSlideIndex === 0;
+        if (els.tutorialNextBtn) els.tutorialNextBtn.disabled = tutorialSlideIndex === total - 1;
+      }
+
+      function initLocalFallbackData() {
+        const storedPlaces = loadJsonStorage(STORAGE_KEYS.LOCAL_PLACES, null);
+        const storedMembers = loadJsonStorage(STORAGE_KEYS.LOCAL_MEMBERS, null);
+        state.places = Array.isArray(storedPlaces) ? storedPlaces : [];
+        state.members = Array.isArray(storedMembers) ? storedMembers : [];
+        renderAll();
+      }
+
+      function saveLocalSnapshot() {
+        saveJsonStorage(STORAGE_KEYS.LOCAL_PLACES, state.places);
+        saveJsonStorage(STORAGE_KEYS.LOCAL_MEMBERS, state.members);
+      }
+
+      function getActiveFirebaseConfig() {
+        const custom = loadJsonStorage(STORAGE_KEYS.FIREBASE_CONFIG, null);
+        if (custom && typeof custom === "object" && custom.projectId && custom.apiKey) {
+          return custom;
+        }
+        return DEFAULT_FIREBASE_CONFIG;
+      }
+
+      async function loadFirebaseSdkOnce() {
+        if (firebaseSdk) return firebaseSdk;
+        const [appMod, fsMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
+        ]);
+        firebaseSdk = { ...appMod, ...fsMod };
+        return firebaseSdk;
+      }
+
+      async function connectFirestoreIfConfigured() {
+        if (typeof unsubPlaces === "function") {
+          unsubPlaces();
+          unsubPlaces = null;
+        }
+        if (typeof unsubMembers === "function") {
+          unsubMembers();
+          unsubMembers = null;
+        }
+
+        const cfg = getActiveFirebaseConfig();
+        state.projectId = cfg.projectId || "ryoko-keikaku";
+
+        try {
+          const sdk = await loadFirebaseSdkOnce();
+          const existingApps = sdk.getApps ? sdk.getApps() : [];
+          for (const existing of existingApps) {
+            try {
+              await sdk.deleteApp(existing);
+            } catch (_) {}
+          }
+
+          const app = sdk.initializeApp(cfg);
+          firestoreDb = sdk.getFirestore(app);
+          state.dbMode = "firestore";
+
+          const placesCol = sdk.collection(firestoreDb, "spots");
+          const membersCol = sdk.collection(firestoreDb, "members");
+
+          unsubPlaces = sdk.onSnapshot(
+            placesCol,
+            (snap) => {
+              const list = [];
+              snap.forEach((docSnap) => {
+                const d = docSnap.data() || {};
+                list.push({
+                  id: docSnap.id,
+                  placeName: d.placeName || "",
+                  reason: d.reason || "",
+                  lat: Number(d.lat),
+                  lng: Number(d.lng),
+                  authorName: d.authorName || "匿名",
+                  likedBy: Array.isArray(d.likedBy) ? d.likedBy : [],
+                  comments: Array.isArray(d.comments) ? d.comments : [],
+                  createdAt: Number(d.createdAt) || 0
+                });
+              });
+              list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+              state.places = list.filter((p) => !Number.isNaN(p.lat) && !Number.isNaN(p.lng));
+              saveJsonStorage(STORAGE_KEYS.LOCAL_PLACES, state.places);
+              renderAll();
+            },
+            (err) => {
+              console.warn("Firestore spots 購読エラー:", err);
+              initLocalFallbackData();
             }
-          } catch (_) {}
-        }
+          );
 
-        const app = sdk.initializeApp(activeConfig, "haruyasumi-trip-app");
-        const db = sdk.getFirestore(app);
-
-        state.dbMode = "firestore";
-        state.projectId = activeConfig.projectId || "firestore";
-        updateHeaderMeta();
-
-        const placesCol = sdk.collection(db, "haruyasumi_trip_places");
-        const membersCol = sdk.collection(db, "haruyasumi_trip_members");
-
-        firestoreUnsubscribePlaces = sdk.onSnapshot(
-          placesCol,
-          (snap) => {
-            const list = [];
-            snap.forEach((docSnap) => {
-              const data = docSnap.data() || {};
-              list.push({
-                id: docSnap.id,
-                placeName: data.placeName || "名称未設定",
-                reason: data.reason || "",
-                authorName: data.authorName || "匿名",
-                lat: Number(data.lat) || 35.6812,
-                lng: Number(data.lng) || 139.7671,
-                likedBy: Array.isArray(data.likedBy) ? data.likedBy : [],
-                comments: Array.isArray(data.comments) ? data.comments : [],
-                createdAt: Number(data.createdAt) || Date.now()
+          unsubMembers = sdk.onSnapshot(
+            membersCol,
+            (snap) => {
+              const mems = [];
+              snap.forEach((docSnap) => {
+                const d = docSnap.data() || {};
+                if (d.name) {
+                  mems.push({
+                    name: String(d.name),
+                    scheduleStatus: d.scheduleStatus === "alt" ? "alt" : "ok",
+                    altReason: String(d.altReason || ""),
+                    updatedAt: Number(d.updatedAt) || 0
+                  });
+                }
               });
-            });
-            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            state.places = list;
-            renderAll();
-          },
-          (err) => {
-            console.warn("Firestore places 監視エラー:", err);
+              mems.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+              state.members = mems;
+              saveJsonStorage(STORAGE_KEYS.LOCAL_MEMBERS, state.members);
+              renderMemberChips();
+              renderScheduleList();
+            },
+            (err) => {
+              console.warn("Firestore members 購読エラー:", err);
+            }
+          );
+        } catch (err) {
+          console.warn("Firestore接続フォールバック:", err);
+          state.dbMode = "local";
+          firestoreDb = null;
+          initLocalFallbackData();
+        }
+      }
+
+      function initMainMap() {
+        if (typeof L === "undefined") return;
+        const mapEl = document.getElementById("map");
+        if (!mapEl) return;
+
+        mainMap = L.map(mapEl, {
+          zoomControl: false,
+          attributionControl: true
+        }).setView([36.2048, 138.2529], 5);
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap contributors"
+        }).addTo(mainMap);
+
+        mainMarkersLayer = L.layerGroup().addTo(mainMap);
+
+        mainMap.on("click", () => {
+          if (state.selectedSpotId) {
+            state.selectedSpotId = null;
+            renderMapPins();
+            renderDetailPanel();
           }
-        );
+        });
 
-        firestoreUnsubscribeMembers = sdk.onSnapshot(
-          membersCol,
-          (snap) => {
-            const list = [];
-            snap.forEach((docSnap) => {
-              const data = docSnap.data() || {};
-              list.push({
-                name: data.name || docSnap.id,
-                scheduleStatus: data.scheduleStatus === "alt" ? "alt" : "ok",
-                altReason: data.altReason || "",
-                updatedAt: Number(data.updatedAt) || Date.now()
-              });
-            });
-            list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-            state.members = list;
-            renderMemberChips();
-            renderAdminScheduleSummary();
-          },
-          (err) => {
-            console.warn("Firestore members 監視エラー:", err);
-          }
-        );
-
-        return { db, sdk };
-      } catch (err) {
-        console.warn("Firestore接続フォールバック:", err);
-        state.dbMode = "local";
-        updateHeaderMeta();
-        return null;
-      }
-    }
-
-    async function getActiveFirestore() {
-      if (state.dbMode !== "firestore") return null;
-      return connectFirestoreIfConfigured();
-    }
-
-    async function upsertMemberSchedule({ name, scheduleStatus, altReason }) {
-      const cleanName = String(name || "").trim();
-      if (!cleanName) return;
-      const memberObj = {
-        name: cleanName,
-        scheduleStatus: scheduleStatus === "alt" ? "alt" : "ok",
-        altReason: scheduleStatus === "alt" ? String(altReason || "").trim() : "",
-        updatedAt: Date.now()
-      };
-
-      state.currentUser = {
-        name: cleanName,
-        scheduleStatus: memberObj.scheduleStatus,
-        altReason: memberObj.altReason
-      };
-      saveJsonStorage(STORAGE_KEYS.USER, state.currentUser);
-      updateHeaderMeta();
-
-      const idx = state.members.findIndex((m) => m.name === cleanName);
-      if (idx >= 0) {
-        state.members[idx] = memberObj;
-      } else {
-        state.members.unshift(memberObj);
-      }
-      saveJsonStorage(STORAGE_KEYS.LOCAL_MEMBERS, state.members);
-      renderMemberChips();
-      renderAdminScheduleSummary();
-      notifyLocalBroadcast();
-
-      const ctx = await getActiveFirestore();
-      if (ctx && ctx.db && ctx.sdk) {
-        try {
-          const docId = encodeURIComponent(cleanName);
-          await ctx.sdk.setDoc(ctx.sdk.doc(ctx.db, "haruyasumi_trip_members", docId), memberObj, { merge: true });
-        } catch (err) {
-          console.error("Firestore メンバー保存エラー:", err);
-        }
-      }
-    }
-
-    async function addNewPlaceSpot({ placeName, reason, authorName, lat, lng }) {
-      const spotData = {
-        placeName: String(placeName).trim(),
-        reason: String(reason).trim(),
-        authorName: String(authorName).trim(),
-        lat: Number(lat),
-        lng: Number(lng),
-        likedBy: [String(authorName).trim()],
-        comments: [],
-        createdAt: Date.now()
-      };
-
-      const ctx = await getActiveFirestore();
-      if (ctx && ctx.db && ctx.sdk) {
-        const ref = await ctx.sdk.addDoc(ctx.sdk.collection(ctx.db, "haruyasumi_trip_places"), spotData);
-        state.selectedSpotId = ref.id;
-        if (mainMap) {
-          mainMap.setView([spotData.lat, spotData.lng], Math.max(mainMap.getZoom(), 11), { animate: true });
-        }
-        return;
+        setTimeout(() => {
+          if (mainMap) mainMap.invalidateSize();
+        }, 120);
       }
 
-      const localSpot = {
-        id: "spot-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-        ...spotData
-      };
-      state.places.unshift(localSpot);
-      state.selectedSpotId = localSpot.id;
-      saveJsonStorage(STORAGE_KEYS.LOCAL_PLACES, state.places);
-      notifyLocalBroadcast();
-      renderAll();
-      if (mainMap) {
-        mainMap.setView([localSpot.lat, localSpot.lng], Math.max(mainMap.getZoom(), 11), { animate: true });
-      }
-    }
+      function initOrUpdateMiniMap(lat, lng) {
+        if (typeof L === "undefined") return;
+        const container = document.getElementById("mini-map");
+        if (!container) return;
 
-    async function toggleSpotLike(spotId) {
-      if (!state.currentUser || !state.currentUser.name) {
-        state.pendingActionAfterAuth = async () => {
-          await toggleSpotLike(spotId);
-        };
-        openAuthWizard("賛同するには、まずお名前と日程の登録をお願いします");
-        return;
-      }
+        const safeLat = Number.isNaN(Number(lat)) ? 36.2048 : Number(lat);
+        const safeLng = Number.isNaN(Number(lng)) ? 138.2529 : Number(lng);
+        state.draftLat = safeLat;
+        state.draftLng = safeLng;
 
-      const userName = state.currentUser.name;
-      const target = state.places.find((p) => p.id === spotId);
-      if (!target) return;
-
-      const currentLikes = Array.isArray(target.likedBy) ? target.likedBy.slice() : [];
-      const exists = currentLikes.includes(userName);
-      const nextLikes = exists
-        ? currentLikes.filter((n) => n !== userName)
-        : [...currentLikes, userName];
-
-      target.likedBy = nextLikes;
-      renderAll();
-
-      const ctx = await getActiveFirestore();
-      if (ctx && ctx.db && ctx.sdk) {
-        try {
-          await ctx.sdk.updateDoc(ctx.sdk.doc(ctx.db, "haruyasumi_trip_places", spotId), {
-            likedBy: nextLikes
-          });
-        } catch (err) {
-          console.error("賛同更新エラー:", err);
-        }
-      } else {
-        saveJsonStorage(STORAGE_KEYS.LOCAL_PLACES, state.places);
-        notifyLocalBroadcast();
-      }
-    }
-
-    async function addSpotComment(spotId, commentText) {
-      const trimmed = String(commentText || "").trim();
-      if (!trimmed) return;
-
-      if (!state.currentUser || !state.currentUser.name) {
-        state.pendingActionAfterAuth = async () => {
-          await addSpotComment(spotId, trimmed);
-        };
-        openAuthWizard("コメントするには、まずお名前と日程の登録をお願いします");
-        return;
-      }
-
-      const target = state.places.find((p) => p.id === spotId);
-      if (!target) return;
-
-      const newComment = {
-        id: "cmt-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-        authorName: state.currentUser.name,
-        text: trimmed,
-        createdAt: Date.now()
-      };
-
-      const nextComments = [...(Array.isArray(target.comments) ? target.comments : []), newComment];
-      target.comments = nextComments;
-      renderAll();
-
-      const ctx = await getActiveFirestore();
-      if (ctx && ctx.db && ctx.sdk) {
-        try {
-          await ctx.sdk.updateDoc(ctx.sdk.doc(ctx.db, "haruyasumi_trip_places", spotId), {
-            comments: nextComments
-          });
-        } catch (err) {
-          console.error("コメント追加エラー:", err);
-        }
-      } else {
-        saveJsonStorage(STORAGE_KEYS.LOCAL_PLACES, state.places);
-        notifyLocalBroadcast();
-      }
-    }
-
-    async function deleteSpot(spotId) {
-      const target = state.places.find((p) => p.id === spotId);
-      if (!target) return;
-
-      state.places = state.places.filter((p) => p.id !== spotId);
-      if (state.selectedSpotId === spotId) {
-        state.selectedSpotId = null;
-        if (els.pinDetailPanel) {
-          els.pinDetailPanel.classList.add("hidden");
-        }
-      }
-      renderAll();
-      showToast(`「${target.placeName}」を削除しました`, "info");
-
-      const ctx = await getActiveFirestore();
-      if (ctx && ctx.db && ctx.sdk) {
-        try {
-          await ctx.sdk.deleteDoc(ctx.sdk.doc(ctx.db, "haruyasumi_trip_places", spotId));
-        } catch (err) {
-          console.error("削除エラー:", err);
-        }
-      } else {
-        saveJsonStorage(STORAGE_KEYS.LOCAL_PLACES, state.places);
-        notifyLocalBroadcast();
-      }
-    }
-
-    function initMainMap() {
-      const mapEl = document.getElementById("map");
-      if (!mapEl || typeof L === "undefined") return;
-
-      mainMap = L.map("map", {
-        center: [36.2048, 138.2529],
-        zoom: 5,
-        zoomControl: false,
-        minZoom: 4,
-        maxZoom: 18
-      });
-
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 19
-      }).addTo(mainMap);
-
-      mainMarkersLayer = L.layerGroup().addTo(mainMap);
-
-      mainMap.on("click", () => {
-        if (state.selectedSpotId) {
-          state.selectedSpotId = null;
-          if (els.pinDetailPanel) {
-            els.pinDetailPanel.classList.add("hidden");
-          }
-          renderMapPins();
-        }
-      });
-
-      setTimeout(() => {
-        if (mainMap) mainMap.invalidateSize();
-      }, 150);
-    }
-
-    function renderMapPins() {
-      if (!mainMap || !mainMarkersLayer || typeof L === "undefined") return;
-      mainMarkersLayer.clearLayers();
-
-      state.places.forEach((spot) => {
-        const isSelected = spot.id === state.selectedSpotId;
-        const likesCount = Array.isArray(spot.likedBy) ? spot.likedBy.length : 0;
-        const icon = L.divIcon({
+        const miniIcon = L.divIcon({
           className: "spot-pin-wrapper",
-          html: `
-            <div class="spot-pin-container ${isSelected ? "is-selected" : ""}">
-              <div class="spot-pin-marker"><div class="spot-pin-marker-inner"></div></div>
-              <div class="spot-pin-label">${escapeHtml(spot.placeName)}${likesCount > 0 ? ` (${likesCount})` : ""}</div>
-            </div>
-          `,
-          iconSize: [140, 36],
-          iconAnchor: [14, 28]
+          html: `<div class="spot-pin-container is-selected"><div class="spot-pin-marker"><div class="spot-pin-marker-inner"></div></div></div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0]
         });
 
-        const marker = L.marker([spot.lat, spot.lng], { icon }).addTo(mainMarkersLayer);
-        marker.on("click", (ev) => {
-          if (ev && ev.originalEvent) {
-            ev.originalEvent.stopPropagation();
+        if (!miniMap) {
+          miniMap = L.map(container, {
+            zoomControl: false,
+            attributionControl: false
+          }).setView([safeLat, safeLng], 12);
+
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19
+          }).addTo(miniMap);
+
+          miniMarker = L.marker([safeLat, safeLng], {
+            icon: miniIcon,
+            draggable: true
+          }).addTo(miniMap);
+
+          miniMarker.on("dragend", () => {
+            const pos = miniMarker.getLatLng();
+            state.draftLat = pos.lat;
+            state.draftLng = pos.lng;
+          });
+
+          miniMap.on("click", (ev) => {
+            state.draftLat = ev.latlng.lat;
+            state.draftLng = ev.latlng.lng;
+            if (miniMarker) {
+              miniMarker.setLatLng([state.draftLat, state.draftLng]);
+            }
+          });
+        } else {
+          miniMap.setView([safeLat, safeLng], Math.max(miniMap.getZoom(), 11));
+          if (miniMarker) {
+            miniMarker.setLatLng([safeLat, safeLng]);
           }
-          selectSpot(spot.id, false);
+        }
+
+        setTimeout(() => {
+          if (miniMap) miniMap.invalidateSize();
+        }, 120);
+      }
+
+      function renderMapPins() {
+        if (!mainMap || !mainMarkersLayer || typeof L === "undefined") return;
+        mainMarkersLayer.clearLayers();
+
+        state.places.forEach((spot) => {
+          const isSelected = spot.id === state.selectedSpotId;
+          const likesCount = Array.isArray(spot.likedBy) ? spot.likedBy.length : 0;
+          const icon = L.divIcon({
+            className: "spot-pin-wrapper",
+            html: `
+              <div class="spot-pin-container ${isSelected ? "is-selected" : ""}">
+                <div class="spot-pin-marker"><div class="spot-pin-marker-inner"></div></div>
+                <div class="spot-pin-label">${escapeHtml(spot.placeName)} +${likesCount}</div>
+              </div>
+            `,
+            iconSize: [0, 0],
+            iconAnchor: [0, 0]
+          });
+
+          const marker = L.marker([spot.lat, spot.lng], { icon }).addTo(mainMarkersLayer);
+          marker.on("click", (ev) => {
+            if (ev && ev.originalEvent) {
+              ev.originalEvent.stopPropagation();
+            }
+            selectSpot(spot.id, false);
+          });
         });
-      });
-    }
-
-    function selectSpot(spotId, shouldPan = true) {
-      const spot = state.places.find((p) => p.id === spotId);
-      if (!spot) return;
-      state.selectedSpotId = spot.id;
-      renderMapPins();
-      renderDetailPanel(spot);
-
-      if (shouldPan && mainMap) {
-        mainMap.setView([spot.lat, spot.lng], Math.max(mainMap.getZoom(), 9), { animate: true });
-      }
-    }
-
-    function renderDetailPanel(spot) {
-      if (!els.pinDetailPanel || !spot) return;
-      els.pinDetailPanel.classList.remove("hidden");
-      els.detailPlaceName.textContent = spot.placeName || "";
-      els.detailAuthorMeta.textContent = `登録者: ${spot.authorName || "匿名"}`;
-      els.detailReasonText.textContent = spot.reason || "";
-
-      const likes = Array.isArray(spot.likedBy) ? spot.likedBy : [];
-      const hasLiked = Boolean(state.currentUser && state.currentUser.name && likes.includes(state.currentUser.name));
-      els.detailLikeCount.textContent = String(likes.length);
-
-      if (hasLiked) {
-        els.detailLikeBtn.className = "inline-flex items-center gap-2 px-4 py-2 rounded-full border border-gmap-blue bg-gmap-blue text-white text-sm font-bold transition cursor-pointer";
-      } else {
-        els.detailLikeBtn.className = "inline-flex items-center gap-2 px-4 py-2 rounded-full border border-gmap-border bg-white hover:bg-gray-50 text-gmap-text text-sm font-bold transition cursor-pointer";
       }
 
-      const comments = Array.isArray(spot.comments) ? spot.comments : [];
-      els.detailCommentCount.textContent = String(comments.length);
-      if (comments.length === 0) {
-        els.detailCommentsList.innerHTML = `<p class="text-xs text-gmap-muted py-1">まだコメントはありません。最初のコメントを送ってみましょう！</p>`;
-      } else {
-        els.detailCommentsList.innerHTML = comments
-          .map((c) => {
-            const timeStr = c.createdAt ? new Date(c.createdAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) : "";
+      function selectSpot(spotId, panToSpot = false) {
+        state.selectedSpotId = spotId;
+        renderMapPins();
+        renderDetailPanel();
+
+        const spot = state.places.find((p) => p.id === spotId);
+        if (spot && panToSpot && mainMap) {
+          mainMap.setView([spot.lat, spot.lng], Math.max(mainMap.getZoom(), 11), {
+            animate: true
+          });
+        }
+      }
+
+      function renderSpotList() {
+        if (!els.spotListContainer) return;
+        if (!state.places.length) {
+          els.spotListContainer.innerHTML = `<p class="text-center text-xs text-gmap-muted py-6">まだスポットが登録されていません。「ピン」から追加してみましょう！</p>`;
+          return;
+        }
+
+        els.spotListContainer.innerHTML = state.places
+          .map((spot) => {
+            const likesCount = Array.isArray(spot.likedBy) ? spot.likedBy.length : 0;
+            const commentsCount = Array.isArray(spot.comments) ? spot.comments.length : 0;
             return `
-              <div class="bg-gmap-subtle rounded-xl px-3 py-2 border border-gray-100">
-                <div class="flex items-center justify-between text-[11px] text-gmap-muted mb-0.5">
-                  <span class="font-bold text-gmap-text">${escapeHtml(c.authorName || "匿名")}</span>
-                  <span>${escapeHtml(timeStr)}</span>
+              <div data-spot-id="${escapeHtml(spot.id)}" class="spot-list-item p-3 rounded-xl border border-gmap-border hover:border-gmap-blue/60 bg-white transition cursor-pointer">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <h3 class="text-xs sm:text-sm font-bold text-gmap-text truncate">${escapeHtml(spot.placeName)}</h3>
+                    <p class="text-[11px] text-gmap-muted">登録者: ${escapeHtml(spot.authorName || "匿名")}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0 text-[11px] font-bold text-gmap-blue">
+                    <span>👍 +${likesCount}</span>
+                    <span class="text-gmap-muted">💬 ${commentsCount}</span>
+                  </div>
                 </div>
-                <p class="text-xs text-gmap-text whitespace-pre-wrap">${escapeHtml(c.text || "")}</p>
+                <p class="text-xs text-gmap-text mt-1.5 line-clamp-2">${escapeHtml(spot.reason || "")}</p>
+              </div>
+            `;
+          })
+          .join("");
+
+        els.spotListContainer.querySelectorAll(".spot-list-item").forEach((card) => {
+          card.addEventListener("click", () => {
+            const id = card.getAttribute("data-spot-id");
+            if (els.directoryModal) els.directoryModal.classList.add("hidden");
+            selectSpot(id, true);
+          });
+        });
+      }
+
+      function renderScheduleList() {
+        if (!els.scheduleListContainer) return;
+        if (!state.members.length) {
+          els.scheduleListContainer.innerHTML = `<p class="text-center text-xs text-gmap-muted py-6">まだ日程回答はありません。</p>`;
+          return;
+        }
+
+        els.scheduleListContainer.innerHTML = state.members
+          .map((m) => {
+            const isAlt = m.scheduleStatus === "alt";
+            const badge = isAlt
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">△ 別日程希望</span>`
+              : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800">〇 行けそう</span>`;
+            return `
+              <div class="p-3 rounded-xl border border-gmap-border bg-white space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs sm:text-sm font-bold text-gmap-text">${escapeHtml(m.name)}</span>
+                  ${badge}
+                </div>
+                ${
+                  isAlt && m.altReason
+                    ? `<p class="text-xs text-gmap-muted bg-gmap-subtle px-2.5 py-1.5 rounded-lg">${escapeHtml(m.altReason)}</p>`
+                    : ""
+                }
               </div>
             `;
           })
           .join("");
       }
-    }
 
-    function renderPlacesList() {
-      if (!els.placesListContainer) return;
-      const query = (els.listSearchInput ? els.listSearchInput.value : "").trim().toLowerCase();
-      const sortMode = els.listSortSelect ? els.listSortSelect.value : "likes";
+      function renderDetailPanel() {
+        if (!els.pinDetailPanel) return;
+        const spot = state.places.find((p) => p.id === state.selectedSpotId);
+        if (!spot) {
+          els.pinDetailPanel.classList.add("hidden");
+          return;
+        }
 
-      let filtered = state.places.filter((p) => {
-        if (!query) return true;
-        const hay = `${p.placeName || ""} ${p.reason || ""} ${p.authorName || ""}`.toLowerCase();
-        return hay.includes(query);
-      });
+        els.pinDetailPanel.classList.remove("hidden");
+        els.detailPlaceName.textContent = spot.placeName || "";
+        els.detailAuthorMeta.textContent = `登録: ${spot.authorName || "匿名"}`;
+        els.detailReasonText.textContent = spot.reason || "";
 
-      if (sortMode === "likes") {
-        filtered.sort((a, b) => {
-          const diff = (b.likedBy ? b.likedBy.length : 0) - (a.likedBy ? a.likedBy.length : 0);
-          return diff !== 0 ? diff : (b.createdAt || 0) - (a.createdAt || 0);
-        });
-      } else {
-        filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const likedBy = Array.isArray(spot.likedBy) ? spot.likedBy : [];
+        const currentName = state.currentUser && state.currentUser.name ? state.currentUser.name : "";
+        const isOwnSpot = Boolean(currentName && spot.authorName && currentName === spot.authorName);
+        const hasLiked = Boolean(currentName && likedBy.includes(currentName));
+
+        els.detailLikeCount.textContent = `+${likedBy.length}`;
+
+        if (isOwnSpot) {
+          els.detailLikeBtn.disabled = true;
+          els.detailLikeBtn.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gray-200 bg-gray-100 text-gray-400 text-xs font-bold cursor-not-allowed";
+          els.detailLikeBtn.title = "自分の投稿には賛同できません";
+        } else if (hasLiked) {
+          els.detailLikeBtn.disabled = false;
+          els.detailLikeBtn.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gmap-blue bg-blue-50 text-gmap-blue text-xs font-bold transition cursor-pointer";
+          els.detailLikeBtn.title = "賛同を取り消す";
+        } else {
+          els.detailLikeBtn.disabled = false;
+          els.detailLikeBtn.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gmap-border bg-white hover:bg-gray-50 text-gmap-text text-xs font-bold transition cursor-pointer";
+          els.detailLikeBtn.title = "賛同する";
+        }
+
+        const comments = Array.isArray(spot.comments) ? spot.comments : [];
+        els.detailCommentCount.textContent = String(comments.length);
+        if (!comments.length) {
+          els.detailCommentsList.innerHTML = `<p class="text-[11px] text-gmap-muted">コメントはまだありません</p>`;
+        } else {
+          els.detailCommentsList.innerHTML = comments
+            .map(
+              (c) => `
+              <div class="text-xs bg-gmap-subtle rounded-lg px-2.5 py-1.5">
+                <span class="font-bold text-gmap-text">${escapeHtml(c.author || "匿名")}: </span>
+                <span class="text-gmap-text">${escapeHtml(c.text || "")}</span>
+              </div>
+            `
+            )
+            .join("");
+        }
       }
 
-      if (filtered.length === 0) {
-        els.placesListContainer.innerHTML = `<p class="text-center text-xs text-gmap-muted py-8">該当するスポットはありません。</p>`;
-        return;
+      function renderAll() {
+        renderMapPins();
+        renderSpotList();
+        renderScheduleList();
+        renderDetailPanel();
       }
 
-      els.placesListContainer.innerHTML = filtered
-        .map((spot) => {
-          const likesCount = Array.isArray(spot.likedBy) ? spot.likedBy.length : 0;
-          const commentsCount = Array.isArray(spot.comments) ? spot.comments.length : 0;
-          return `
+      function renderMemberChips() {
+        if (!els.wizardMemberChips) return;
+        if (!state.members.length) {
+          els.wizardMemberChips.innerHTML = `<span class="text-[11px] text-gmap-muted">まだ登録メンバーはいません</span>`;
+          return;
+        }
+        els.wizardMemberChips.innerHTML = state.members
+          .map(
+            (m) => `
             <button
               type="button"
-              data-list-spot-id="${escapeHtml(spot.id)}"
-              class="w-full text-left p-3 rounded-xl border border-gmap-border hover:border-gmap-blue hover:bg-blue-50/30 transition cursor-pointer"
+              data-member-name="${escapeHtml(m.name)}"
+              class="member-chip px-2.5 py-1 rounded-full text-xs font-bold border border-gmap-border bg-gmap-subtle hover:bg-blue-50 hover:border-gmap-blue hover:text-gmap-blue transition cursor-pointer"
             >
-              <div class="flex items-start justify-between gap-2">
-                <div class="font-bold text-sm text-gmap-text">${escapeHtml(spot.placeName)}</div>
-                <div class="flex items-center gap-2 shrink-0 text-xs font-bold text-gmap-blue">
-                  <span>👍 ${likesCount}</span>
-                  <span class="text-gmap-muted">💬 ${commentsCount}</span>
-                </div>
-              </div>
-              <p class="text-xs text-gmap-muted line-clamp-2 mt-1">${escapeHtml(spot.reason)}</p>
-              <p class="text-[11px] text-gray-400 mt-1">by ${escapeHtml(spot.authorName || "匿名")}</p>
+              ${escapeHtml(m.name)}
             </button>
-          `;
-        })
-        .join("");
+          `
+          )
+          .join("");
 
-      els.placesListContainer.querySelectorAll("[data-list-spot-id]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const id = btn.getAttribute("data-list-spot-id");
-          if (els.directoryModal) els.directoryModal.classList.add("hidden");
-          selectSpot(id, true);
+        els.wizardMemberChips.querySelectorAll(".member-chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const name = chip.getAttribute("data-member-name") || "";
+            els.wizardNameInput.value = name;
+            state.draftName = name;
+            const found = state.members.find((item) => item.name === name);
+            if (found) {
+              state.draftScheduleStatus = found.scheduleStatus || "ok";
+              state.draftAltReason = found.altReason || "";
+            }
+          });
         });
-      });
-    }
-
-    function renderMemberChips() {
-      if (!els.registeredMembersBox || !els.registeredMembersList) return;
-      const names = Array.from(new Set(state.members.map((m) => m.name).filter(Boolean)));
-      if (names.length === 0) {
-        els.registeredMembersBox.classList.add("hidden");
-        return;
-      }
-      els.registeredMembersBox.classList.remove("hidden");
-      els.registeredMembersList.innerHTML = names
-        .map(
-          (n) => `
-          <button
-            type="button"
-            data-member-chip="${escapeHtml(n)}"
-            class="px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 hover:bg-blue-100 hover:text-gmap-blue text-gmap-text border border-gray-200 transition cursor-pointer"
-          >
-            ${escapeHtml(n)}
-          </button>
-        `
-        )
-        .join("");
-
-      els.registeredMembersList.querySelectorAll("[data-member-chip]").forEach((chip) => {
-        chip.addEventListener("click", () => {
-          const picked = chip.getAttribute("data-member-chip") || "";
-          els.wizardNameInput.value = picked;
-          els.wizardNameInput.focus();
-        });
-      });
-    }
-
-    function renderAdminScheduleSummary() {
-      if (!els.adminScheduleSummary) return;
-      if (!state.members || state.members.length === 0) {
-        els.adminScheduleSummary.innerHTML = `<p class="text-gmap-muted">まだ日程回答はありません。</p>`;
-        return;
-      }
-      els.adminScheduleSummary.innerHTML = state.members
-        .map((m) => {
-          const isOk = m.scheduleStatus !== "alt";
-          const badge = isOk
-            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">3/22〜24頃 OK</span>`
-            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">別日程希望</span>`;
-          const reasonHtml = !isOk && m.altReason
-            ? `<p class="text-[11px] text-gmap-muted mt-1">理由: ${escapeHtml(m.altReason)}</p>`
-            : "";
-          return `
-            <div class="bg-white rounded-lg p-2.5 border border-gray-200/80">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-bold text-gmap-text">${escapeHtml(m.name)}</span>
-                ${badge}
-              </div>
-              ${reasonHtml}
-            </div>
-          `;
-        })
-        .join("");
-    }
-
-    function renderAll() {
-      updateHeaderMeta();
-      renderMapPins();
-      renderPlacesList();
-      renderMemberChips();
-      renderAdminScheduleSummary();
-      if (state.selectedSpotId) {
-        const current = state.places.find((p) => p.id === state.selectedSpotId);
-        if (current && els.pinDetailPanel && !els.pinDetailPanel.classList.contains("hidden")) {
-          renderDetailPanel(current);
-        }
-      }
-    }
-
-    function setWizardScheduleChoice(choice, altReasonText = "") {
-      state.draftScheduleStatus = choice === "alt" ? "alt" : "ok";
-      if (state.draftScheduleStatus === "alt") {
-        els.scheduleChoiceAlt.className = "w-full text-left px-3.5 py-3 rounded-xl border-2 border-gmap-blue bg-blue-50/60 text-gmap-text transition cursor-pointer";
-        els.scheduleChoiceOk.className = "w-full text-left px-3.5 py-3 rounded-xl border-2 border-gmap-border bg-white text-gmap-text transition cursor-pointer";
-        els.altScheduleReasonWrap.classList.remove("hidden");
-        if (altReasonText !== undefined) {
-          els.altScheduleReasonInput.value = altReasonText;
-        }
-      } else {
-        els.scheduleChoiceOk.className = "w-full text-left px-3.5 py-3 rounded-xl border-2 border-gmap-blue bg-blue-50/60 text-gmap-text transition cursor-pointer";
-        els.scheduleChoiceAlt.className = "w-full text-left px-3.5 py-3 rounded-xl border-2 border-gmap-border bg-white text-gmap-text transition cursor-pointer";
-        els.altScheduleReasonWrap.classList.add("hidden");
-      }
-    }
-
-    function initOrUpdateMiniMap(lat, lng) {
-      const miniEl = document.getElementById("mini-map");
-      if (!miniEl || typeof L === "undefined") return;
-
-      const safeLat = Number(lat) || 36.2048;
-      const safeLng = Number(lng) || 138.2529;
-      state.draftLat = safeLat;
-      state.draftLng = safeLng;
-
-      if (els.wizardCoordsLabel) {
-        els.wizardCoordsLabel.textContent = `座標: ${safeLat.toFixed(4)}, ${safeLng.toFixed(4)}（地図タップまたはピン移動で調整できます）`;
       }
 
-      if (!miniMap) {
-        miniMap = L.map("mini-map", {
-          center: [safeLat, safeLng],
-          zoom: mainMap ? Math.max(mainMap.getZoom(), 6) : 6,
-          zoomControl: true
-        });
+      function setWizardScheduleChoice(status, altReason = "") {
+        state.draftScheduleStatus = status === "alt" ? "alt" : "ok";
+        state.draftAltReason = altReason || "";
 
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap",
-          maxZoom: 19
-        }).addTo(miniMap);
-
-        miniMarker = L.marker([safeLat, safeLng], { draggable: true }).addTo(miniMap);
-
-        miniMarker.on("dragend", () => {
-          const pos = miniMarker.getLatLng();
-          state.draftLat = pos.lat;
-          state.draftLng = pos.lng;
-          if (els.wizardCoordsLabel) {
-            els.wizardCoordsLabel.textContent = `座標: ${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}（地図タップまたはピン移動で調整できます）`;
-          }
-        });
-
-        miniMap.on("click", (ev) => {
-          if (!ev || !ev.latlng) return;
-          const { lat: cLat, lng: cLng } = ev.latlng;
-          miniMarker.setLatLng([cLat, cLng]);
-          state.draftLat = cLat;
-          state.draftLng = cLng;
-          if (els.wizardCoordsLabel) {
-            els.wizardCoordsLabel.textContent = `座標: ${cLat.toFixed(4)}, ${cLng.toFixed(4)}（地図タップまたはピン移動で調整できます）`;
-          }
-        });
-      } else {
-        miniMap.setView([safeLat, safeLng], Math.max(miniMap.getZoom(), 9));
-        if (miniMarker) {
-          miniMarker.setLatLng([safeLat, safeLng]);
+        const isAlt = state.draftScheduleStatus === "alt";
+        els.scheduleOkBtn.className = `p-3 rounded-xl border-2 text-left transition cursor-pointer ${
+          !isAlt ? "border-gmap-blue bg-blue-50/70" : "border-gmap-border bg-white hover:bg-gray-50"
+        }`;
+        els.scheduleAltBtn.className = `p-3 rounded-xl border-2 text-left transition cursor-pointer ${
+          isAlt ? "border-amber-500 bg-amber-50/70" : "border-gmap-border bg-white hover:bg-gray-50"
+        }`;
+        els.altScheduleReasonWrap.classList.toggle("hidden", !isAlt);
+        if (isAlt && typeof altReason === "string") {
+          els.altScheduleReasonInput.value = altReason;
         }
       }
 
-      setTimeout(() => {
-        if (miniMap) miniMap.invalidateSize();
-      }, 120);
-    }
+      async function upsertMemberSchedule({ name, scheduleStatus, altReason }) {
+        const cleanName = String(name || "").trim();
+        if (!cleanName) return;
+        const payload = {
+          name: cleanName,
+          scheduleStatus: scheduleStatus === "alt" ? "alt" : "ok",
+          altReason: scheduleStatus === "alt" ? String(altReason || "").trim() : "",
+          updatedAt: Date.now()
+        };
 
-    function goToWizardStep(step) {
-      state.wizardStep = step;
-      els.wizardStep1.classList.toggle("hidden", step !== 1);
-      els.wizardStep2.classList.toggle("hidden", step !== 2);
-      els.wizardStep3.classList.toggle("hidden", step !== 3);
+        state.currentUser = {
+          name: payload.name,
+          scheduleStatus: payload.scheduleStatus,
+          altReason: payload.altReason
+        };
+        saveJsonStorage(STORAGE_KEYS.USER, state.currentUser);
 
-      els.wizardBackBtn.classList.toggle("hidden", step === 1);
-      els.wizardNextBtn.classList.toggle("hidden", step === 3);
-      els.wizardSubmitSpotBtn.classList.toggle("hidden", step !== 3);
-
-      if (step === 1) {
-        els.wizardStepLabel.textContent = "ステップ 1 / 3";
-        els.wizardStepTitle.textContent = "あなたの名前を入力";
-        els.wizardNameInput.value = state.draftName || (state.currentUser ? state.currentUser.name : "") || "";
+        const idx = state.members.findIndex((m) => m.name === payload.name);
+        if (idx >= 0) {
+          state.members[idx] = payload;
+        } else {
+          state.members.unshift(payload);
+        }
+        saveLocalSnapshot();
         renderMemberChips();
-      } else if (step === 2) {
-        els.wizardStepLabel.textContent = "ステップ 2 / 3";
-        els.wizardStepTitle.textContent = "日程についての確認（3/22〜24頃）";
-        setWizardScheduleChoice(state.draftScheduleStatus, state.draftAltReason);
-      } else if (step === 3) {
-        els.wizardStepLabel.textContent = "ステップ 3 / 3";
-        els.wizardStepTitle.textContent = "行きたい場所と理由を登録";
-        const author = state.draftName || (state.currentUser ? state.currentUser.name : "") || "";
-        els.step3AuthorName.textContent = author;
+        renderScheduleList();
 
-        const center = mainMap ? mainMap.getCenter() : { lat: 36.2048, lng: 138.2529 };
-        initOrUpdateMiniMap(center.lat, center.lng);
+        if (state.dbMode === "firestore" && firestoreDb && firebaseSdk) {
+          try {
+            const docId = encodeURIComponent(payload.name);
+            await firebaseSdk.setDoc(firebaseSdk.doc(firestoreDb, "members", docId), payload, {
+              merge: true
+            });
+          } catch (err) {
+            console.error("Firestore member 保存エラー:", err);
+          }
+        }
       }
-    }
 
-    function openPinWizard() {
-      if (!els.pinWizardModal) return;
-      state.pendingActionAfterAuth = null;
-      els.wizardPlaceName.value = "";
-      els.wizardReasonInput.value = "";
-      els.wizardPlaceSearch.value = "";
-      els.pinWizardModal.classList.remove("hidden");
+      async function persistSpotUpdate(spotId, patch) {
+        saveLocalSnapshot();
+        if (state.dbMode === "firestore" && firestoreDb && firebaseSdk) {
+          try {
+            await firebaseSdk.updateDoc(firebaseSdk.doc(firestoreDb, "spots", spotId), patch);
+          } catch (err) {
+            console.error("Firestore spot 更新エラー:", err);
+          }
+        }
+      }
 
-      if (state.currentUser && state.currentUser.name) {
-        state.draftName = state.currentUser.name;
-        state.draftScheduleStatus = state.currentUser.scheduleStatus || "ok";
-        state.draftAltReason = state.currentUser.altReason || "";
-        goToWizardStep(3);
-      } else {
-        state.draftName = "";
-        state.draftScheduleStatus = "ok";
-        state.draftAltReason = "";
+      async function toggleLikeSpot(spotId) {
+        const spot = state.places.find((p) => p.id === spotId);
+        if (!spot) return;
+        const userName = state.currentUser && state.currentUser.name ? state.currentUser.name : "";
+        if (!userName) {
+          state.pendingActionAfterAuth = () => toggleLikeSpot(spotId);
+          openAuthWizard("賛同するには名前を入力・選択してください");
+          return;
+        }
+        if (spot.authorName && userName === spot.authorName) {
+          showToast("自分の登録した場所には賛同できません", "info");
+          return;
+        }
+
+        const currentLikes = Array.isArray(spot.likedBy) ? [...spot.likedBy] : [];
+        const idx = currentLikes.indexOf(userName);
+        if (idx >= 0) {
+          currentLikes.splice(idx, 1);
+        } else {
+          currentLikes.push(userName);
+        }
+        spot.likedBy = currentLikes;
+        renderAll();
+        await persistSpotUpdate(spotId, { likedBy: currentLikes });
+      }
+
+      async function addCommentToSpot(spotId, text) {
+        const cleanText = String(text || "").trim();
+        if (!cleanText) return;
+        const spot = state.places.find((p) => p.id === spotId);
+        if (!spot) return;
+
+        const userName = state.currentUser && state.currentUser.name ? state.currentUser.name : "";
+        if (!userName) {
+          state.pendingActionAfterAuth = () => addCommentToSpot(spotId, cleanText);
+          openAuthWizard("コメントするには名前を入力・選択してください");
+          return;
+        }
+
+        const nextComments = Array.isArray(spot.comments) ? [...spot.comments] : [];
+        nextComments.push({
+          author: userName,
+          text: cleanText,
+          createdAt: Date.now()
+        });
+        spot.comments = nextComments;
+        renderAll();
+        await persistSpotUpdate(spotId, { comments: nextComments });
+      }
+
+      async function deleteSpotById(spotId) {
+        const idx = state.places.findIndex((p) => p.id === spotId);
+        if (idx < 0) return;
+        state.places.splice(idx, 1);
+        if (state.selectedSpotId === spotId) {
+          state.selectedSpotId = null;
+        }
+        saveLocalSnapshot();
+        renderAll();
+        showToast("スポットを削除しました", "info");
+
+        if (state.dbMode === "firestore" && firestoreDb && firebaseSdk) {
+          try {
+            await firebaseSdk.deleteDoc(firebaseSdk.doc(firestoreDb, "spots", spotId));
+          } catch (err) {
+            console.error("Firestore spot 削除エラー:", err);
+          }
+        }
+      }
+
+      async function createNewSpot({ placeName, reason, lat, lng, authorName }) {
+        const newSpot = {
+          id: `spot_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          placeName,
+          reason,
+          lat: Number(lat),
+          lng: Number(lng),
+          authorName,
+          likedBy: [],
+          comments: [],
+          createdAt: Date.now()
+        };
+
+        state.places.unshift(newSpot);
+        state.selectedSpotId = newSpot.id;
+        saveLocalSnapshot();
+        renderAll();
+
+        if (mainMap) {
+          mainMap.setView([newSpot.lat, newSpot.lng], Math.max(mainMap.getZoom(), 11), {
+            animate: true
+          });
+        }
+
+        if (state.dbMode === "firestore" && firestoreDb && firebaseSdk) {
+          try {
+            await firebaseSdk.setDoc(firebaseSdk.doc(firestoreDb, "spots", newSpot.id), newSpot);
+          } catch (err) {
+            console.error("Firestore spot 追加エラー:", err);
+            showToast("ローカルに保存しました（Firestore通信を確認中）", "info");
+          }
+        }
+      }
+
+      function goToWizardStep(step) {
+        state.wizardStep = step;
+        els.wizardStep1.classList.toggle("hidden", step !== 1);
+        els.wizardStep2.classList.toggle("hidden", step !== 2);
+        els.wizardStep3.classList.toggle("hidden", step !== 3);
+
+        els.wizardBackBtn.classList.toggle("hidden", step === 1 || (step === 3 && state.loginOnlyMode));
+        els.wizardNextBtn.classList.toggle("hidden", step === 3);
+        els.wizardSubmitSpotBtn.classList.toggle("hidden", step !== 3);
+
+        if (step === 1) {
+          els.wizardStepLabel.textContent = state.loginOnlyMode ? "ログイン" : "ステップ 1 / 3";
+          els.wizardStepTitle.textContent = state.loginOnlyMode ? "ログインする名前を選択・入力" : "あなたの名前を入力・選択";
+          els.wizardNameInput.value = state.draftName || (state.currentUser ? state.currentUser.name : "") || "";
+          els.wizardNextBtn.textContent = state.loginOnlyMode ? "ログインする" : "次へ進む";
+          renderMemberChips();
+        } else if (step === 2) {
+          els.wizardStepLabel.textContent = "ステップ 2 / 3";
+          els.wizardStepTitle.textContent = "日程についての確認（3/22〜24頃）";
+          els.wizardNextBtn.textContent = "次へ進む";
+          setWizardScheduleChoice(state.draftScheduleStatus, state.draftAltReason);
+        } else if (step === 3) {
+          els.wizardStepLabel.textContent = "ステップ 3 / 3";
+          els.wizardStepTitle.textContent = "行きたい場所と理由を登録";
+          const author = state.draftName || (state.currentUser ? state.currentUser.name : "") || "";
+          els.step3AuthorName.textContent = author;
+
+          const center = mainMap ? mainMap.getCenter() : { lat: 36.2048, lng: 138.2529 };
+          initOrUpdateMiniMap(center.lat, center.lng);
+        }
+      }
+
+      function openPinWizard() {
+        if (!els.pinWizardModal) return;
+        state.pendingActionAfterAuth = null;
+        state.loginOnlyMode = false;
+        els.wizardPlaceName.value = "";
+        els.wizardReasonInput.value = "";
+        els.wizardPlaceSearch.value = "";
+        els.pinWizardModal.classList.remove("hidden");
+
+        if (state.currentUser && state.currentUser.name) {
+          state.draftName = state.currentUser.name;
+          state.draftScheduleStatus = state.currentUser.scheduleStatus || "ok";
+          state.draftAltReason = state.currentUser.altReason || "";
+          goToWizardStep(3);
+        } else {
+          state.draftName = "";
+          state.draftScheduleStatus = "ok";
+          state.draftAltReason = "";
+          goToWizardStep(1);
+        }
+      }
+
+      function openAuthWizard(noticeMsg) {
+        if (!els.pinWizardModal) return;
+        if (noticeMsg) showToast(noticeMsg, "info");
+        state.loginOnlyMode = true;
+        state.draftName = state.currentUser ? state.currentUser.name : "";
+        state.draftScheduleStatus = state.currentUser ? (state.currentUser.scheduleStatus || "ok") : "ok";
+        state.draftAltReason = state.currentUser ? (state.currentUser.altReason || "") : "";
+        els.pinWizardModal.classList.remove("hidden");
         goToWizardStep(1);
       }
-    }
 
-    function openAuthWizard(noticeMsg) {
-      if (!els.pinWizardModal) return;
-      if (noticeMsg) showToast(noticeMsg, "info");
-      state.draftName = state.currentUser ? state.currentUser.name : "";
-      state.draftScheduleStatus = state.currentUser ? (state.currentUser.scheduleStatus || "ok") : "ok";
-      state.draftAltReason = state.currentUser ? (state.currentUser.altReason || "") : "";
-      els.pinWizardModal.classList.remove("hidden");
-      goToWizardStep(1);
-    }
+      /* 国土地理院 + Nominatim + Photon で日本国内の検索精度を向上 */
+      async function searchPlaceNominatim(query) {
+        const trimmed = String(query || "").trim();
+        if (!trimmed) return null;
 
-    async function searchPlaceNominatim(query) {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jp&limit=1&q=${encodeURIComponent(query)}`;
-      const res = await fetch(url, {
-        headers: { Accept: "application/json" }
-      });
-      if (!res.ok) return null;
-      const rows = await res.json();
-      if (!Array.isArray(rows) || rows.length === 0) return null;
-      const top = rows[0];
-      const lat = parseFloat(top.lat);
-      const lng = parseFloat(top.lon);
-      if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
-      const shortName = String(top.display_name || query).split(",")[0].trim() || query;
-      return { lat, lng, shortName };
-    }
-
-    function bindUiEvents() {
-      if (els.openPinWizardBtn) {
-        els.openPinWizardBtn.addEventListener("click", openPinWizard);
-      }
-
-      if (els.zoomInBtn) {
-        els.zoomInBtn.addEventListener("click", () => {
-          if (mainMap) mainMap.zoomIn();
-        });
-      }
-
-      if (els.zoomOutBtn) {
-        els.zoomOutBtn.addEventListener("click", () => {
-          if (mainMap) mainMap.zoomOut();
-        });
-      }
-
-      if (els.resetJapanBtn) {
-        els.resetJapanBtn.addEventListener("click", () => {
-          if (mainMap) {
-            mainMap.setView([36.2048, 138.2529], 5, { animate: true });
-          }
-        });
-      }
-
-      if (els.closeDetailBtn && els.pinDetailPanel) {
-        els.closeDetailBtn.addEventListener("click", () => {
-          state.selectedSpotId = null;
-          els.pinDetailPanel.classList.add("hidden");
-          renderMapPins();
-        });
-      }
-
-      if (els.detailLikeBtn) {
-        els.detailLikeBtn.addEventListener("click", async () => {
-          if (!state.selectedSpotId) return;
-          await toggleSpotLike(state.selectedSpotId);
-        });
-      }
-
-      if (els.detailDeleteBtn) {
-        els.detailDeleteBtn.addEventListener("click", async () => {
-          if (!state.selectedSpotId) return;
-          await deleteSpot(state.selectedSpotId);
-        });
-      }
-
-      if (els.detailCommentForm) {
-        els.detailCommentForm.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          if (!state.selectedSpotId || !els.detailCommentInput) return;
-          const val = els.detailCommentInput.value;
-          if (!val.trim()) return;
-          await addSpotComment(state.selectedSpotId, val);
-          els.detailCommentInput.value = "";
-        });
-      }
-
-      if (els.wizardReauthBtn) {
-        els.wizardReauthBtn.addEventListener("click", () => {
-          state.pendingActionAfterAuth = null;
-          goToWizardStep(1);
-        });
-      }
-
-      if (els.wizardBackBtn) {
-        els.wizardBackBtn.addEventListener("click", () => {
-          if (state.wizardStep > 1) {
-            goToWizardStep(state.wizardStep - 1);
-          }
-        });
-      }
-
-      if (els.wizardNextBtn) {
-        els.wizardNextBtn.addEventListener("click", async () => {
-          if (state.wizardStep === 1) {
-            const nameVal = (els.wizardNameInput.value || "").trim();
-            if (!nameVal) {
-              showToast("お名前を入力してください", "error");
-              els.wizardNameInput.focus();
-              return;
-            }
-            state.draftName = nameVal;
-            goToWizardStep(2);
-            return;
-          }
-
-          if (state.wizardStep === 2) {
-            const reasonVal = (els.altScheduleReasonInput.value || "").trim();
-            if (state.draftScheduleStatus === "alt" && !reasonVal) {
-              showToast("別の日程がいい理由を入力してください", "error");
-              els.altScheduleReasonInput.focus();
-              return;
-            }
-            state.draftAltReason = reasonVal;
-            try {
-              await upsertMemberSchedule({
-                name: state.draftName,
-                scheduleStatus: state.draftScheduleStatus,
-                altReason: state.draftAltReason
-              });
-            } catch (err) {
-              console.error("日程登録エラー:", err);
-              showToast("登録の保存中に問題が発生しました", "error");
-            }
-
-            if (typeof state.pendingActionAfterAuth === "function") {
-              const fn = state.pendingActionAfterAuth;
-              state.pendingActionAfterAuth = null;
-              els.pinWizardModal.classList.add("hidden");
-              await fn();
-              return;
-            }
-
-            goToWizardStep(3);
-          }
-        });
-      }
-
-      if (els.wizardSubmitSpotBtn) {
-        els.wizardSubmitSpotBtn.addEventListener("click", async () => {
-          const placeNameVal = (els.wizardPlaceName.value || "").trim();
-          const reasonVal = (els.wizardReasonInput.value || "").trim();
-          if (!placeNameVal) {
-            showToast("場所の名前を入力してください", "error");
-            els.wizardPlaceName.focus();
-            return;
-          }
-          if (!reasonVal) {
-            showToast("行きたい理由を入力してください", "error");
-            els.wizardReasonInput.focus();
-            return;
-          }
-
-          const authorName = (state.draftName || (state.currentUser && state.currentUser.name) || "").trim();
-          if (!authorName) {
-            goToWizardStep(1);
-            return;
-          }
-
-          if (miniMarker) {
-            const pos = miniMarker.getLatLng();
-            if (pos && typeof pos.lat === "number" && typeof pos.lng === "number") {
-              state.draftLat = pos.lat;
-              state.draftLng = pos.lng;
+        try {
+          const gsiUrl = `https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(trimmed)}`;
+          const gsiRes = await fetch(gsiUrl);
+          if (gsiRes.ok) {
+            const gsiRows = await gsiRes.json();
+            if (Array.isArray(gsiRows) && gsiRows.length > 0) {
+              const first = gsiRows[0];
+              const coords = first && first.geometry && Array.isArray(first.geometry.coordinates)
+                ? first.geometry.coordinates
+                : null;
+              if (coords && coords.length >= 2) {
+                const lng = parseFloat(coords[0]);
+                const lat = parseFloat(coords[1]);
+                const title = (first.properties && first.properties.title) || trimmed;
+                if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+                  return { lat, lng, shortName: String(title).trim() };
+                }
+              }
             }
           }
+        } catch (_) {}
 
-          els.wizardSubmitSpotBtn.disabled = true;
-          try {
-            await addNewPlaceSpot({
-              placeName: placeNameVal,
-              reason: reasonVal,
-              authorName,
-              lat: state.draftLat,
-              lng: state.draftLng
-            });
-            els.pinWizardModal.classList.add("hidden");
-            showToast(`「${placeNameVal}」を地図に追加しました！`, "success");
-          } catch (err) {
-            console.error("スポット追加エラー:", err);
-            showToast("スポットの追加に失敗しました", "error");
-          } finally {
-            els.wizardSubmitSpotBtn.disabled = false;
-          }
-        });
-      }
-
-      if (els.scheduleChoiceOk) {
-        els.scheduleChoiceOk.addEventListener("click", () => {
-          setWizardScheduleChoice("ok", "");
-        });
-      }
-
-      if (els.scheduleChoiceAlt) {
-        els.scheduleChoiceAlt.addEventListener("click", () => {
-          setWizardScheduleChoice("alt", els.altScheduleReasonInput.value);
-        });
-      }
-
-      if (els.wizardSearchBtn) {
-        els.wizardSearchBtn.addEventListener("click", async () => {
-          const q = (els.wizardPlaceSearch.value || "").trim();
-          if (!q) {
-            showToast("検索したい地名・場所を入力してください", "error");
-            return;
-          }
-          try {
-            const hit = await searchPlaceNominatim(q);
-            if (!hit || Number.isNaN(hit.lat)) {
-              showToast("場所が見つかりませんでした。地図をタップして調整してください", "error");
-              return;
+        try {
+          const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jp&addressdetails=1&limit=1&q=${encodeURIComponent(trimmed)}`;
+          const nomRes = await fetch(nomUrl, { headers: { Accept: "application/json" } });
+          if (nomRes.ok) {
+            const rows = await nomRes.json();
+            if (Array.isArray(rows) && rows.length > 0) {
+              const top = rows[0];
+              const lat = parseFloat(top.lat);
+              const lng = parseFloat(top.lon);
+              if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+                const shortName = String(top.name || top.display_name || trimmed).split(",")[0].trim() || trimmed;
+                return { lat, lng, shortName };
+              }
             }
-            initOrUpdateMiniMap(hit.lat, hit.lng);
-            if (!els.wizardPlaceName.value.trim()) {
-              els.wizardPlaceName.value = hit.shortName;
+          }
+        } catch (_) {}
+
+        try {
+          const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed + " 日本")}&limit=1`;
+          const pRes = await fetch(photonUrl);
+          if (pRes.ok) {
+            const pData = await pRes.json();
+            const feat = pData && Array.isArray(pData.features) ? pData.features[0] : null;
+            const coords = feat && feat.geometry && Array.isArray(feat.geometry.coordinates) ? feat.geometry.coordinates : null;
+            if (coords && coords.length >= 2) {
+              const lng = parseFloat(coords[0]);
+              const lat = parseFloat(coords[1]);
+              const props = feat.properties || {};
+              const shortName = String(props.name || props.city || trimmed).trim() || trimmed;
+              if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+                return { lat, lng, shortName };
+              }
             }
-            showToast(`「${hit.shortName}」付近にピンを移動しました`, "success");
-          } catch (_) {
-            showToast("検索中にエラーが発生しました", "error");
           }
-        });
+        } catch (_) {}
+
+        return null;
       }
 
-      if (els.wizardPlaceSearch) {
-        els.wizardPlaceSearch.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            if (els.wizardSearchBtn) els.wizardSearchBtn.click();
-          }
-        });
-      }
-
-      if (els.closeWizardBtn && els.pinWizardModal) {
-        els.closeWizardBtn.addEventListener("click", () => {
-          state.pendingActionAfterAuth = null;
-          els.pinWizardModal.classList.add("hidden");
-        });
-      }
-
-      if (els.openListBtn && els.directoryModal) {
-        els.openListBtn.addEventListener("click", () => {
-          renderPlacesList();
-          els.directoryModal.classList.remove("hidden");
-        });
-      }
-
-      if (els.directoryLoginBtn) {
-        els.directoryLoginBtn.addEventListener("click", () => {
-          if (els.directoryModal) els.directoryModal.classList.add("hidden");
-          openAuthWizard("お名前・日程の登録または変更ができます");
-        });
-      }
-
-      if (els.closeDirectoryBtn && els.directoryModal) {
-        els.closeDirectoryBtn.addEventListener("click", () => {
-          els.directoryModal.classList.add("hidden");
-        });
-      }
-
-      if (els.listSearchInput) {
-        els.listSearchInput.addEventListener("input", renderPlacesList);
-      }
-      if (els.listSortSelect) {
-        els.listSortSelect.addEventListener("change", renderPlacesList);
-      }
-
-      let tutorialSlideIndex = 0;
-
-      function renderTutorialSlide(idx) {
-        const totalSlides = 3;
-        tutorialSlideIndex = ((idx % totalSlides) + totalSlides) % totalSlides;
-
-        document.querySelectorAll("[data-tutorial-slide]").forEach((slideEl) => {
-          const slideNum = Number(slideEl.getAttribute("data-tutorial-slide"));
-          slideEl.classList.toggle("hidden", slideNum !== tutorialSlideIndex);
-        });
-
-        document.querySelectorAll("[data-tutorial-dot]").forEach((dotEl) => {
-          const dotNum = Number(dotEl.getAttribute("data-tutorial-dot"));
-          dotEl.classList.toggle("bg-gmap-blue", dotNum === tutorialSlideIndex);
-          dotEl.classList.toggle("bg-gray-300", dotNum !== tutorialSlideIndex);
-        });
-      }
-
-      function openTutorial() {
-        renderTutorialSlide(0);
-        if (els.tutorialModal) {
-          els.tutorialModal.classList.remove("hidden");
+      function bindUiEvents() {
+        if (els.openPinWizardBtn) {
+          els.openPinWizardBtn.addEventListener("click", openPinWizard);
         }
-      }
 
-      if (els.tutorialPrevBtn) {
-        els.tutorialPrevBtn.addEventListener("click", () => {
-          renderTutorialSlide(tutorialSlideIndex - 1);
-        });
-      }
+        if (els.closeWizardBtn) {
+          els.closeWizardBtn.addEventListener("click", () => {
+            state.pendingActionAfterAuth = null;
+            state.loginOnlyMode = false;
+            els.pinWizardModal.classList.add("hidden");
+          });
+        }
 
-      if (els.tutorialNextBtn) {
-        els.tutorialNextBtn.addEventListener("click", () => {
-          renderTutorialSlide(tutorialSlideIndex + 1);
-        });
-      }
+        if (els.openTutorialBtn) {
+          els.openTutorialBtn.addEventListener("click", () => {
+            tutorialSlideIndex = 0;
+            renderTutorialSlide();
+            els.tutorialModal.classList.remove("hidden");
+          });
+        }
 
-      document.querySelectorAll("[data-tutorial-dot]").forEach((dotEl) => {
-        dotEl.addEventListener("click", () => {
-          const num = Number(dotEl.getAttribute("data-tutorial-dot"));
-          renderTutorialSlide(num);
-        });
-      });
+        if (els.tutorialPrevBtn) {
+          els.tutorialPrevBtn.addEventListener("click", () => {
+            if (tutorialSlideIndex > 0) {
+              tutorialSlideIndex -= 1;
+              renderTutorialSlide();
+            }
+          });
+        }
 
-      if (els.openTutorialBtn) {
-        els.openTutorialBtn.addEventListener("click", openTutorial);
-      }
+        if (els.tutorialNextBtn) {
+          els.tutorialNextBtn.addEventListener("click", () => {
+            if (tutorialSlideIndex < TUTORIAL_SLIDES.length - 1) {
+              tutorialSlideIndex += 1;
+              renderTutorialSlide();
+            }
+          });
+        }
 
-      if (els.tutorialStartBtn && els.tutorialModal) {
-        els.tutorialStartBtn.addEventListener("click", () => {
-          els.tutorialModal.classList.add("hidden");
-          saveJsonStorage(STORAGE_KEYS.TUTORIAL_SEEN, true);
+        if (els.closeTutorialBtn) {
+          els.closeTutorialBtn.addEventListener("click", () => {
+            els.tutorialModal.classList.add("hidden");
+          });
+        }
+
+        if (els.closeTutorialXBtn) {
+          els.closeTutorialXBtn.addEventListener("click", () => {
+            els.tutorialModal.classList.add("hidden");
+          });
+        }
+
+        if (els.openListBtn) {
+          els.openListBtn.addEventListener("click", () => {
+            renderSpotList();
+            renderScheduleList();
+            els.directoryModal.classList.remove("hidden");
+          });
+        }
+
+        if (els.closeDirectoryBtn) {
+          els.closeDirectoryBtn.addEventListener("click", () => {
+            els.directoryModal.classList.add("hidden");
+          });
+        }
+
+        if (els.tabSpotsBtn && els.tabSchedulesBtn) {
+          els.tabSpotsBtn.addEventListener("click", () => {
+            els.tabSpotsBtn.className = "flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-gmap-blue shadow-sm cursor-pointer";
+            els.tabSchedulesBtn.className = "flex-1 py-1.5 rounded-lg text-xs font-bold text-gmap-muted hover:text-gmap-text cursor-pointer";
+            els.spotListContainer.classList.remove("hidden");
+            els.scheduleListContainer.classList.add("hidden");
+          });
+
+          els.tabSchedulesBtn.addEventListener("click", () => {
+            els.tabSchedulesBtn.className = "flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-gmap-blue shadow-sm cursor-pointer";
+            els.tabSpotsBtn.className = "flex-1 py-1.5 rounded-lg text-xs font-bold text-gmap-muted hover:text-gmap-text cursor-pointer";
+            els.scheduleListContainer.classList.remove("hidden");
+            els.spotListContainer.classList.add("hidden");
+          });
+        }
+
+        if (els.openAdminBtn) {
+          els.openAdminBtn.addEventListener("click", () => {
+            const custom = loadJsonStorage(STORAGE_KEYS.FIREBASE_CONFIG, null);
+            els.adminFirebaseInput.value = custom ? JSON.stringify(custom, null, 2) : "";
+            els.adminModal.classList.remove("hidden");
+          });
+        }
+
+        if (els.closeAdminBtn) {
+          els.closeAdminBtn.addEventListener("click", () => {
+            els.adminModal.classList.add("hidden");
+          });
+        }
+
+        if (els.adminSaveFirebaseBtn) {
+          els.adminSaveFirebaseBtn.addEventListener("click", async () => {
+            const raw = (els.adminFirebaseInput.value || "").trim();
+            if (!raw) {
+              showToast("設定JSONを入力してください", "error");
+              return;
+            }
+            try {
+              const parsed = JSON.parse(raw);
+              if (!parsed || !parsed.projectId || !parsed.apiKey) {
+                showToast("apiKey と projectId を含むJSONを指定してください", "error");
+                return;
+              }
+              saveJsonStorage(STORAGE_KEYS.FIREBASE_CONFIG, parsed);
+              await connectFirestoreIfConfigured();
+              showToast(`Firebase (${parsed.projectId}) に接続しました`, "success");
+              els.adminModal.classList.add("hidden");
+            } catch (err) {
+              showToast("JSONの形式が正しくありません", "error");
+            }
+          });
+        }
+
+        if (els.adminClearFirebaseBtn) {
+          els.adminClearFirebaseBtn.addEventListener("click", async () => {
+            localStorage.removeItem(STORAGE_KEYS.FIREBASE_CONFIG);
+            els.adminFirebaseInput.value = "";
+            await connectFirestoreIfConfigured();
+            showToast("デフォルト設定に戻しました", "info");
+          });
+        }
+
+        if (els.adminExportJsonBtn) {
+          els.adminExportJsonBtn.addEventListener("click", () => {
+            const dataStr = JSON.stringify(
+              {
+                exportedAt: new Date().toISOString(),
+                places: state.places,
+                members: state.members
+              },
+              null,
+              2
+            );
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `ryoko-keikaku-${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("JSONをダウンロードしました", "success");
+          });
+        }
+
+        if (els.adminResetLocalBtn) {
+          els.adminResetLocalBtn.addEventListener("click", () => {
+            state.places = [];
+            state.members = [];
+            state.selectedSpotId = null;
+            saveLocalSnapshot();
+            renderAll();
+            showToast("ローカルデータを初期化しました", "info");
+          });
+        }
+
+        if (els.zoomInBtn) {
+          els.zoomInBtn.addEventListener("click", () => {
+            if (mainMap) mainMap.zoomIn();
+          });
+        }
+
+        if (els.zoomOutBtn) {
+          els.zoomOutBtn.addEventListener("click", () => {
+            if (mainMap) mainMap.zoomOut();
+          });
+        }
+
+        if (els.resetJapanBtn) {
+          els.resetJapanBtn.addEventListener("click", () => {
+            if (mainMap) mainMap.setView([36.2048, 138.2529], 5, { animate: true });
+          });
+        }
+
+        if (els.closeDetailBtn) {
+          els.closeDetailBtn.addEventListener("click", () => {
+            state.selectedSpotId = null;
+            renderMapPins();
+            renderDetailPanel();
+          });
+        }
+
+        if (els.detailLikeBtn) {
+          els.detailLikeBtn.addEventListener("click", async () => {
+            if (!state.selectedSpotId) return;
+            await toggleLikeSpot(state.selectedSpotId);
+          });
+        }
+
+        if (els.detailDeleteBtn) {
+          els.detailDeleteBtn.addEventListener("click", async () => {
+            if (!state.selectedSpotId) return;
+            await deleteSpotById(state.selectedSpotId);
+          });
+        }
+
+        if (els.detailCommentForm) {
+          els.detailCommentForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!state.selectedSpotId) return;
+            const text = (els.detailCommentInput.value || "").trim();
+            if (!text) return;
+            els.detailCommentInput.value = "";
+            await addCommentToSpot(state.selectedSpotId, text);
+          });
+        }
+
+        if (els.scheduleOkBtn) {
+          els.scheduleOkBtn.addEventListener("click", () => {
+            setWizardScheduleChoice("ok", "");
+          });
+        }
+
+        if (els.scheduleAltBtn) {
+          els.scheduleAltBtn.addEventListener("click", () => {
+            setWizardScheduleChoice("alt", state.draftAltReason);
+          });
+        }
+
+        if (els.wizardReauthBtn) {
+          els.wizardReauthBtn.addEventListener("click", () => {
+            state.pendingActionAfterAuth = null;
+            state.loginOnlyMode = true;
+            goToWizardStep(1);
+          });
+        }
+
+        if (els.wizardSearchBtn) {
+          els.wizardSearchBtn.addEventListener("click", async () => {
+            const query = (els.wizardPlaceSearch.value || "").trim();
+            if (!query) {
+              showToast("検索する地名を入力してください", "error");
+              return;
+            }
+            els.wizardSearchBtn.textContent = "検索中...";
+            els.wizardSearchBtn.disabled = true;
+            try {
+              const found = await searchPlaceNominatim(query);
+              if (found) {
+                initOrUpdateMiniMap(found.lat, found.lng);
+                if (!els.wizardPlaceName.value.trim()) {
+                  els.wizardPlaceName.value = found.shortName;
+                }
+                showToast(`「${found.shortName}」に移動しました`, "success");
+              } else {
+                showToast("場所が見つかりませんでした。地図をタップして調整してください", "info");
+              }
+            } finally {
+              els.wizardSearchBtn.textContent = "検索";
+              els.wizardSearchBtn.disabled = false;
+            }
+          });
+        }
+
+        if (els.wizardBackBtn) {
+          els.wizardBackBtn.addEventListener("click", () => {
+            if (state.wizardStep > 1) {
+              goToWizardStep(state.wizardStep - 1);
+            }
+          });
+        }
+
+        if (els.wizardNextBtn) {
+          els.wizardNextBtn.addEventListener("click", async () => {
+            if (state.wizardStep === 1) {
+              const nameVal = (els.wizardNameInput.value || "").trim();
+              if (!nameVal) {
+                showToast("お名前を入力してください", "error");
+                els.wizardNameInput.focus();
+                return;
+              }
+              state.draftName = nameVal;
+
+              if (state.loginOnlyMode) {
+                const existingMember = state.members.find((m) => m.name === nameVal);
+                const statusToKeep = existingMember
+                  ? existingMember.scheduleStatus
+                  : state.currentUser
+                  ? state.currentUser.scheduleStatus
+                  : "ok";
+                const reasonToKeep = existingMember
+                  ? existingMember.altReason
+                  : state.currentUser
+                  ? state.currentUser.altReason
+                  : "";
+
+                try {
+                  await upsertMemberSchedule({
+                    name: nameVal,
+                    scheduleStatus: statusToKeep || "ok",
+                    altReason: reasonToKeep || ""
+                  });
+                } catch (err) {
+                  console.error("ログイン保存エラー:", err);
+                }
+
+                state.loginOnlyMode = false;
+                if (typeof state.pendingActionAfterAuth === "function") {
+                  const fn = state.pendingActionAfterAuth;
+                  state.pendingActionAfterAuth = null;
+                  els.pinWizardModal.classList.add("hidden");
+                  await fn();
+                  return;
+                }
+                els.pinWizardModal.classList.add("hidden");
+                showToast(`${nameVal} としてログインしました`, "success");
+                return;
+              }
+
+              goToWizardStep(2);
+              return;
+            }
+
+            if (state.wizardStep === 2) {
+              const reasonVal = (els.altScheduleReasonInput.value || "").trim();
+              if (state.draftScheduleStatus === "alt" && !reasonVal) {
+                showToast("別の希望日程や理由を入力してください", "error");
+                els.altScheduleReasonInput.focus();
+                return;
+              }
+              state.draftAltReason = reasonVal;
+
+              try {
+                await upsertMemberSchedule({
+                  name: state.draftName,
+                  scheduleStatus: state.draftScheduleStatus,
+                  altReason: state.draftAltReason
+                });
+              } catch (err) {
+                console.error("日程登録エラー:", err);
+              }
+
+              goToWizardStep(3);
+            }
+          });
+        }
+
+        if (els.wizardSubmitSpotBtn) {
+          els.wizardSubmitSpotBtn.addEventListener("click", async () => {
+            const placeNameVal = (els.wizardPlaceName.value || "").trim();
+            const reasonVal = (els.wizardReasonInput.value || "").trim();
+            const authorVal = (state.draftName || (state.currentUser ? state.currentUser.name : "") || "").trim();
+
+            if (!authorVal) {
+              goToWizardStep(1);
+              showToast("お名前を入力してください", "error");
+              return;
+            }
+            if (!placeNameVal) {
+              showToast("行きたい場所の名前を入力してください", "error");
+              els.wizardPlaceName.focus();
+              return;
+            }
+            if (!reasonVal) {
+              showToast("おすすめ理由を入力してください", "error");
+              els.wizardReasonInput.focus();
+              return;
+            }
+
+            els.wizardSubmitSpotBtn.disabled = true;
+            try {
+              await createNewSpot({
+                placeName: placeNameVal,
+                reason: reasonVal,
+                lat: state.draftLat,
+                lng: state.draftLng,
+                authorName: authorVal
+              });
+              els.pinWizardModal.classList.add("hidden");
+              showToast(`「${placeNameVal}」にピンを追加しました`, "success");
+            } finally {
+              els.wizardSubmitSpotBtn.disabled = false;
+            }
+          });
+        }
+
+        window.addEventListener("resize", () => {
           if (mainMap) mainMap.invalidateSize();
+          if (miniMap) miniMap.invalidateSize();
         });
       }
 
-      if (!loadJsonStorage(STORAGE_KEYS.TUTORIAL_SEEN, false)) {
-        openTutorial();
-      }
-
-      if (els.openAdminBtn && els.adminModal) {
-        els.openAdminBtn.addEventListener("click", () => {
-          renderAdminScheduleSummary();
-          if (els.adminFirebaseConfig) {
-            els.adminFirebaseConfig.value = localStorage.getItem(STORAGE_KEYS.CUSTOM_FIREBASE_CFG) || "";
-          }
-          els.adminModal.classList.remove("hidden");
-        });
-      }
-
-      if (els.closeAdminBtn && els.adminModal) {
-        els.closeAdminBtn.addEventListener("click", () => {
-          els.adminModal.classList.add("hidden");
-        });
-      }
-
-      if (els.saveFirebaseConfigBtn) {
-        els.saveFirebaseConfigBtn.addEventListener("click", async () => {
-          const raw = (els.adminFirebaseConfig ? els.adminFirebaseConfig.value : "").trim();
-          const parsed = parseFirebaseConfigInput(raw);
-          if (!parsed) {
-            showToast("firebaseConfig の形式を確認してください（apiKey と projectId が必要です）", "error");
-            return;
-          }
-          localStorage.setItem(STORAGE_KEYS.CUSTOM_FIREBASE_CFG, raw);
-          showToast("Firebase接続を更新中...", "info");
-          await connectFirestoreIfConfigured();
-          showToast(`Firestore (${parsed.projectId}) に接続しました`, "success");
-        });
-      }
-
-      if (els.clearFirebaseConfigBtn) {
-        els.clearFirebaseConfigBtn.addEventListener("click", async () => {
-          localStorage.removeItem(STORAGE_KEYS.CUSTOM_FIREBASE_CFG);
-          if (els.adminFirebaseConfig) els.adminFirebaseConfig.value = "";
-          await connectFirestoreIfConfigured();
-          showToast("デフォルト設定に戻しました", "info");
-        });
-      }
-
-      if (els.exportJsonBtn) {
-        els.exportJsonBtn.addEventListener("click", () => {
-          const payload = {
-            exportedAt: new Date().toISOString(),
-            places: state.places,
-            members: state.members
-          };
-          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = "haruyasumi-trip-backup.json";
-          a.click();
-          URL.revokeObjectURL(url);
-          showToast("バックアップJSONをダウンロードしました", "success");
-        });
-      }
-
-      if (els.resetLocalSessionBtn) {
-        els.resetLocalSessionBtn.addEventListener("click", () => {
-          localStorage.removeItem(STORAGE_KEYS.USER);
-          state.currentUser = null;
-          state.draftName = "";
-          updateHeaderMeta();
-          showToast("自分の端末のログイン情報をリセットしました", "info");
-        });
-      }
-
-      window.addEventListener("resize", () => {
-        if (mainMap) mainMap.invalidateSize();
-        if (miniMap) miniMap.invalidateSize();
+      window.addEventListener("DOMContentLoaded", async () => {
+        initMainMap();
+        initLocalFallbackData();
+        bindUiEvents();
+        renderTutorialSlide();
+        await connectFirestoreIfConfigured();
       });
-    }
-
-    async function bootApp() {
-      initMainMap();
-      initLocalFallbackData();
-      bindUiEvents();
-      await connectFirestoreIfConfigured();
-    }
-
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", bootApp);
-    } else {
-      bootApp();
-    }
-  </script>
-</body>
+    </script>
+  </body>
 </html>
