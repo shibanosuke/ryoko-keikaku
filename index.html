@@ -147,6 +147,30 @@
       border-color: #1a73e8;
     }
 
+    /* 「ピン」ボタンの光彩がゆるやかに拡大・縮小するアニメーション */
+    @keyframes pinAuraPulse {
+      0%, 100% {
+        box-shadow:
+          0 12px 26px rgba(37, 99, 235, 0.45),
+          0 0 0 4px rgba(96, 165, 250, 0.55),
+          0 0 18px 4px rgba(59, 130, 246, 0.35);
+      }
+      50% {
+        box-shadow:
+          0 14px 32px rgba(37, 99, 235, 0.58),
+          0 0 0 10px rgba(96, 165, 250, 0.22),
+          0 0 30px 14px rgba(96, 165, 250, 0.42);
+      }
+    }
+
+    .pin-aura-btn {
+      animation: pinAuraPulse 2.8s ease-in-out infinite;
+    }
+
+    .pin-aura-btn:hover {
+      animation-play-state: paused;
+    }
+
     /* プレビュー用ピン */
     .preview-pin-dot {
       width: 34px;
@@ -218,7 +242,7 @@
     <button
       id="pin-plus-btn"
       type="button"
-      class="px-5 py-3.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-95 text-white font-extrabold text-base shadow-[0_12px_28px_rgba(37,99,235,0.48)] ring-4 ring-blue-300/60 flex items-center gap-2 transition"
+      class="pin-aura-btn px-5 py-3.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-95 text-white font-extrabold text-base flex items-center gap-2 transition"
       aria-label="行きたい場所をピンで追加"
     >
       <span class="text-lg leading-none">📍</span>
@@ -2027,7 +2051,16 @@
       state.draftScheduleStatus = existingStatus;
       state.draftAltReason = existingAltReason;
 
-      const mapCenter = map.getCenter();
+      let mapCenter = { lat: 35.0116, lng: 135.6761 };
+      try {
+        if (map && typeof map.getCenter === "function") {
+          const c = map.getCenter();
+          if (c && typeof c.lat === "number" && !Number.isNaN(c.lat)) {
+            mapCenter = c;
+          }
+        }
+      } catch (_) {}
+
       state.draftLat = typeof presetLat === "number" ? presetLat : mapCenter.lat;
       state.draftLng = typeof presetLng === "number" ? presetLng : mapCenter.lng;
 
@@ -2039,7 +2072,9 @@
 
       state.wizardModeCaption.textContent = authOnly ? "操作の前に名前と日程を登録" : "春休みの旅行計画！";
       state.wizardTitle.textContent = authOnly ? "参加者登録（名前・日程）" : "行きたい場所の追加";
-      els.pinWizardModal.classList.remove("hidden");
+      if (els.pinWizardModal) {
+        els.pinWizardModal.classList.remove("hidden");
+      }
 
       if (!forceFromStart && state.hasCompletedOnboarding && existingName) {
         goToWizardStep(3);
@@ -2048,159 +2083,21 @@
       }
     }
 
-    els.pinPlusBtn.addEventListener("click", () => {
-      state.pendingActionAfterAuth = null;
-      openPinWizard({ forceFromStart: false });
-    });
-
-    els.scheduleChoiceOk.addEventListener("click", () => {
-      setWizardScheduleChoice("ok", "");
-    });
-
-    els.scheduleChoiceAlt.addEventListener("click", () => {
-      setWizardScheduleChoice("alt", els.altScheduleReasonInput.value);
-    });
-
-    els.wizardBackBtn.addEventListener("click", () => {
-      if (state.wizardStep > 1) {
-        goToWizardStep(state.wizardStep - 1);
-      }
-    });
-
-    els.wizardNextBtn.addEventListener("click", async () => {
-      if (state.wizardStep === 1) {
-        const nameVal = els.wizardNameInput.value.trim();
-        if (!nameVal) {
-          showToast("あなたの名前を入力してください", "error");
-          els.wizardNameInput.focus();
-          return;
-        }
-        state.draftName = nameVal;
-        goToWizardStep(2);
-        return;
-      }
-
-      if (state.wizardStep === 2) {
-        const altReasonVal = els.altScheduleReasonInput.value.trim();
-        if (state.draftScheduleStatus === "alt" && !altReasonVal) {
-          showToast("別の日程がいい理由を入力してください", "error");
-          els.altScheduleReasonInput.focus();
-          return;
-        }
-        state.draftAltReason = altReasonVal;
-        await upsertMemberSchedule({
-          name: state.draftName,
-          scheduleStatus: state.draftScheduleStatus,
-          altReason: state.draftAltReason
-        });
-
-        if (typeof state.pendingActionAfterAuth === "function") {
-          const pendingFn = state.pendingActionAfterAuth;
-          state.pendingActionAfterAuth = null;
-          els.pinWizardModal.classList.add("hidden");
-          await pendingFn();
-          return;
-        }
-
-        showToast(`${state.draftName}さんの登録が完了しました！続けて場所を追加してください`, "success");
-        goToWizardStep(3);
-      }
-    });
-
-    els.wizardSearchBtn.addEventListener("click", async () => {
-      const q = els.wizardPlaceSearch.value.trim();
-      if (!q) return;
-      try {
-        const hit = await searchPlaceNominatim(q);
-        if (!hit || Number.isNaN(hit.lat)) {
-          showToast("場所が見つかりませんでした。地図をタップして位置を選んでください", "error");
-          return;
-        }
-        initOrUpdateMiniMap(hit.lat, hit.lng);
-        if (!els.wizardPlaceName.value.trim()) {
-          els.wizardPlaceName.value = hit.shortName;
-        }
-        showToast(`「${hit.shortName}」にピンを合わせました`, "success");
-      } catch (_) {
-        showToast("検索中にエラーが発生しました", "error");
-      }
-    });
-
-    els.wizardSubmitSpotBtn.addEventListener("click", async () => {
-      const placeName = els.wizardPlaceName.value.trim();
-      const reason = els.wizardReasonInput.value.trim();
-      const authorName = state.draftName || state.currentUser?.name || "";
-
-      if (!authorName) {
-        goToWizardStep(1);
-        return;
-      }
-      if (!placeName) {
-        showToast("場所の名前を入力してください", "error");
-        els.wizardPlaceName.focus();
-        return;
-      }
-      if (!reason) {
-        showToast("行きたい理由を入力してください", "error");
-        els.wizardReasonInput.focus();
-        return;
-      }
-
-      try {
-        await addNewPlaceSpot({
-          placeName,
-          reason,
-          authorName,
-          lat: state.draftLat,
-          lng: state.draftLng
-        });
-        els.pinWizardModal.classList.add("hidden");
-        showToast(`「${placeName}」を地図に追加しました！`, "success");
-      } catch (err) {
-        console.error(err);
-        showToast("スポットの追加に失敗しました", "error");
-      }
-    });
-
-    els.closeWizardBtn.addEventListener("click", () => {
-      els.pinWizardModal.classList.add("hidden");
-    });
-
-    // =========================================================
-    // 一覧モーダル操作
-    // =========================================================
-    els.openListBtn.addEventListener("click", () => {
-      renderPlacesList();
-      els.directoryModal.classList.remove("hidden");
-    });
-
-    els.closeDirectoryBtn.addEventListener("click", () => {
-      els.directoryModal.classList.add("hidden");
-    });
-
-    els.listSearchInput.addEventListener("input", renderPlacesList);
-    els.listSortSelect.addEventListener("change", renderPlacesList);
-
-    // =========================================================
-    // チュートリアル＆管理者メニュー操作
-    // =========================================================
-    let tutorialSlideIndex = 0;
-    const TUTORIAL_TOTAL_SLIDES = 3;
-
-    function renderTutorialSlide(index) {
-      tutorialSlideIndex = ((index % TUTORIAL_TOTAL_SLIDES) + TUTORIAL_TOTAL_SLIDES) % TUTORIAL_TOTAL_SLIDES;
-
-      els.tutorialModal.querySelectorAll("[data-tutorial-slide]").forEach((slideEl) => {
-        const idx = Number(slideEl.getAttribute("data-tutorial-slide"));
-        slideEl.classList.toggle("hidden", idx !== tutorialSlideIndex);
+    if (els.pinPlusBtn) {
+      els.pinPlusBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        state.pendingActionAfterAuth = null;
+        openPinWizard({ forceFromStart: false });
       });
-
-      els.tutorialModal.querySelectorAll("[data-tutorial-dot]").forEach((dotEl) => {
-        const idx = Number(dotEl.getAttribute("data-tutorial-dot"));
-        dotEl.className =
-          idx === tutorialSlideIndex
-            ? "w-2.5 h-2.5 rounded-full bg-gmap-blue transition"
-            : "w-2.5 h-2.5 rounded-full bg-gray-300 transition";
+    } else {
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest && e.target.closest("#pin-plus-btn");
+        if (btn) {
+          e.preventDefault();
+          state.pendingActionAfterAuth = null;
+          openPinWizard({ forceFromStart: false });
+        }
       });
     }
 
