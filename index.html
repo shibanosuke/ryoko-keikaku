@@ -913,17 +913,37 @@
 
   <!-- メインスクリプト（Firebase v10 ESM + ローカル共有フォールバック） -->
   <script type="module">
-    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getFirestore,
-      collection,
-      doc,
-      setDoc,
-      addDoc,
-      deleteDoc,
-      updateDoc,
-      onSnapshot
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    let initializeApp = null;
+    let getApps = () => [];
+    let deleteApp = async () => {};
+    let getFirestore = null;
+    let collection = null;
+    let doc = null;
+    let setDoc = null;
+    let addDoc = null;
+    let deleteDoc = null;
+    let updateDoc = null;
+    let onSnapshot = null;
+
+    let firebaseSdkReady = false;
+    try {
+      const appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+      const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      initializeApp = appMod.initializeApp;
+      getApps = appMod.getApps;
+      deleteApp = appMod.deleteApp;
+      getFirestore = fsMod.getFirestore;
+      collection = fsMod.collection;
+      doc = fsMod.doc;
+      setDoc = fsMod.setDoc;
+      addDoc = fsMod.addDoc;
+      deleteDoc = fsMod.deleteDoc;
+      updateDoc = fsMod.updateDoc;
+      onSnapshot = fsMod.onSnapshot;
+      firebaseSdkReady = true;
+    } catch (sdkErr) {
+      console.warn("Firebase SDKの読み込みに失敗したためローカル共有モードで起動します:", sdkErr);
+    }
 
     // =========================================================
     // 定数・ストレージキー定義
@@ -1062,7 +1082,8 @@
     }
 
     function showToast(message, type = "info") {
-      if (!els.toastContainer) return;
+      const container = document.getElementById("toast-container");
+      if (!container) return;
       const toneMap = {
         success: "bg-emerald-700 text-white",
         error: "bg-red-600 text-white",
@@ -1071,7 +1092,7 @@
       const toast = document.createElement("div");
       toast.className = `px-4 py-2.5 rounded-2xl shadow-lg text-xs font-bold ${toneMap[type] || toneMap.info} transition-opacity duration-300`;
       toast.textContent = message;
-      els.toastContainer.appendChild(toast);
+      container.appendChild(toast);
       setTimeout(() => {
         toast.style.opacity = "0";
         setTimeout(() => toast.remove(), 300);
@@ -1221,13 +1242,17 @@
     let miniMarker = null;
 
     function initOrUpdateMiniMap(lat, lng) {
-      state.draftLat = lat;
-      state.draftLng = lng;
-      els.miniMapCoords.textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      const safeLat = typeof lat === "number" && !Number.isNaN(lat) ? lat : 35.6812;
+      const safeLng = typeof lng === "number" && !Number.isNaN(lng) ? lng : 139.7671;
+      state.draftLat = safeLat;
+      state.draftLng = safeLng;
+      if (els.miniMapCoords) {
+        els.miniMapCoords.textContent = `${safeLat.toFixed(4)}, ${safeLng.toFixed(4)}`;
+      }
 
-      if (!miniMap) {
+      if (!miniMap && typeof L !== "undefined" && $("mini-pin-map")) {
         miniMap = L.map("mini-pin-map", {
-          center: [lat, lng],
+          center: [safeLat, safeLng],
           zoom: 11,
           zoomControl: true
         });
@@ -1235,7 +1260,7 @@
           maxZoom: 19
         }).addTo(miniMap);
 
-        miniMarker = L.marker([lat, lng], {
+        miniMarker = L.marker([safeLat, safeLng], {
           draggable: true,
           icon: L.divIcon({
             className: "gmap-pin-wrapper",
@@ -1249,7 +1274,9 @@
           const pos = miniMarker.getLatLng();
           state.draftLat = pos.lat;
           state.draftLng = pos.lng;
-          els.miniMapCoords.textContent = `${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`;
+          if (els.miniMapCoords) {
+            els.miniMapCoords.textContent = `${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`;
+          }
         });
 
         miniMap.on("click", (e) => {
@@ -1257,12 +1284,22 @@
           miniMarker.setLatLng([cLat, cLng]);
           state.draftLat = cLat;
           state.draftLng = cLng;
-          els.miniMapCoords.textContent = `${cLat.toFixed(4)}, ${cLng.toFixed(4)}`;
+          if (els.miniMapCoords) {
+            els.miniMapCoords.textContent = `${cLat.toFixed(4)}, ${cLng.toFixed(4)}`;
+          }
         });
-      } else {
-        miniMap.setView([lat, lng], 11);
-        miniMarker.setLatLng([lat, lng]);
+      } else if (miniMap && miniMarker) {
+        miniMap.setView([safeLat, safeLng], 11);
+        miniMarker.setLatLng([safeLat, safeLng]);
       }
+
+      setTimeout(() => {
+        if (miniMap) miniMap.invalidateSize();
+      }, 150);
+      setTimeout(() => {
+        if (miniMap) miniMap.invalidateSize();
+      }, 400);
+    }
 
       setTimeout(() => {
         if (miniMap) miniMap.invalidateSize();
@@ -1427,9 +1464,7 @@
         } catch (_) {
           cfg = getDefaultFirebaseConfig();
         }
-      }
-
-      if (!cfg || !cfg.projectId || !cfg.apiKey) {
+      if (!firebaseSdkReady || !initializeApp || !getFirestore || !cfg || !cfg.projectId || !cfg.apiKey) {
         state.firestoreDb = null;
         updateDbBadge(false, "ローカル共有モード");
         loadLocalData();
@@ -1439,7 +1474,9 @@
 
       try {
         for (const app of getApps()) {
-          await deleteApp(app);
+          try {
+            await deleteApp(app);
+          } catch (_) {}
         }
 
         const firebaseApp = initializeApp(cfg);
@@ -2314,23 +2351,29 @@
     // アプリ起動
     // =========================================================
     async function bootApp() {
-      initBroadcastSync();
-      await connectFirestoreIfConfigured();
-      renderAll();
+      try {
+        initBroadcastSync();
+        await connectFirestoreIfConfigured();
+        renderAll();
 
-      const savedGmapKey = localStorage.getItem(STORAGE_KEYS.GMAP_API_KEY);
-      if (savedGmapKey) {
-        loadGoogleMapsScriptIfNeeded(savedGmapKey).catch(() => {});
+        const savedGmapKey = localStorage.getItem(STORAGE_KEYS.GMAP_API_KEY);
+        if (savedGmapKey) {
+          loadGoogleMapsScriptIfNeeded(savedGmapKey).catch(() => {});
+        }
+
+        // 初回訪問時はチュートリアルを表示
+        if (localStorage.getItem(STORAGE_KEYS.HIDE_TUTORIAL) !== "true") {
+          openTutorial();
+        }
+
+        setTimeout(() => {
+          map.invalidateSize();
+        }, 200);
+      } catch (bootErr) {
+        console.error("起動時エラー:", bootErr);
+        loadLocalData();
+        renderAll();
       }
-
-      // 初回訪問時はチュートリアルを表示
-      if (localStorage.getItem(STORAGE_KEYS.HIDE_TUTORIAL) !== "true") {
-        openTutorial();
-      }
-
-      setTimeout(() => {
-        map.invalidateSize();
-      }, 200);
     }
 
     if (document.readyState === "loading") {
