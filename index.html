@@ -677,7 +677,8 @@
         USER: "ryoko_keikaku_user_v1",
         FIREBASE_CONFIG: "ryoko_keikaku_firebase_cfg_v1",
         LOCAL_PLACES: "ryoko_keikaku_local_places_v1",
-        LOCAL_MEMBERS: "ryoko_keikaku_local_members_v1"
+        LOCAL_MEMBERS: "ryoko_keikaku_local_members_v1",
+        HIDE_TUTORIAL: "ryoko_keikaku_hide_tutorial_v1"
       };
 
       const DEFAULT_FIREBASE_CONFIG = {
@@ -693,7 +694,7 @@
         {
           step: "STEP 1",
           title: "まずは名前を入力して日程を確認",
-          desc: "右下の「ピン」ボタンを押すと、最初にお名前と春休み旅行（3/22〜24頃）の日程回答を選べます。一度登録すれば次回からは名前だけでOKです。"
+          desc: "右下の「ピン」ボタンを押すと、最初にお名前と春休み旅行（3/22〜24頃）の日程回答を選べます。2回目以降は「別の名前でログイン」を押すだけで名前を切り替えられます。"
         },
         {
           step: "STEP 2",
@@ -743,6 +744,7 @@
         tutorialDots: document.getElementById("tutorial-dots"),
         tutorialPrevBtn: document.getElementById("tutorial-prev-btn"),
         tutorialNextBtn: document.getElementById("tutorial-next-btn"),
+        tutorialDontShowCheckbox: document.getElementById("tutorial-dont-show-checkbox"),
         closeTutorialBtn: document.getElementById("close-tutorial-btn"),
         closeTutorialXBtn: document.getElementById("close-tutorial-x-btn"),
         pinWizardModal: document.getElementById("pin-wizard-modal"),
@@ -935,7 +937,8 @@
           firestoreDb = sdk.getFirestore(app);
           state.dbMode = "firestore";
 
-          const placesCol = sdk.collection(firestoreDb, "spots");
+          // 既存データ（3件）が保存されているコレクション名に合わせる
+          const placesCol = sdk.collection(firestoreDb, "haruyasumi_trip_places");
           const membersCol = sdk.collection(firestoreDb, "members");
 
           unsubPlaces = sdk.onSnapshot(
@@ -1350,7 +1353,10 @@
         saveLocalSnapshot();
         if (state.dbMode === "firestore" && firestoreDb && firebaseSdk) {
           try {
-            await firebaseSdk.updateDoc(firebaseSdk.doc(firestoreDb, "spots", spotId), patch);
+            await firebaseSdk.updateDoc(
+              firebaseSdk.doc(firestoreDb, "haruyasumi_trip_places", spotId),
+              patch
+            );
           } catch (err) {
             console.error("Firestore spot 更新エラー:", err);
           }
@@ -1420,7 +1426,9 @@
 
         if (state.dbMode === "firestore" && firestoreDb && firebaseSdk) {
           try {
-            await firebaseSdk.deleteDoc(firebaseSdk.doc(firestoreDb, "spots", spotId));
+            await firebaseSdk.deleteDoc(
+              firebaseSdk.doc(firestoreDb, "haruyasumi_trip_places", spotId)
+            );
           } catch (err) {
             console.error("Firestore spot 削除エラー:", err);
           }
@@ -1453,7 +1461,10 @@
 
         if (state.dbMode === "firestore" && firestoreDb && firebaseSdk) {
           try {
-            await firebaseSdk.setDoc(firebaseSdk.doc(firestoreDb, "spots", newSpot.id), newSpot);
+            await firebaseSdk.setDoc(
+              firebaseSdk.doc(firestoreDb, "haruyasumi_trip_places", newSpot.id),
+              newSpot
+            );
           } catch (err) {
             console.error("Firestore spot 追加エラー:", err);
             showToast("ローカルに保存しました（Firestore通信を確認中）", "info");
@@ -1567,22 +1578,22 @@
                 return { lat, lng, shortName };
               }
             }
-          }
-        } catch (_) {}
+      /* 検索は直前の扱いやすい方式に戻す */
+      async function searchPlaceNominatim(query) {
+        const trimmed = String(query || "").trim();
+        if (!trimmed) return null;
 
         try {
-          const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed + " 日本")}&limit=1`;
-          const pRes = await fetch(photonUrl);
-          if (pRes.ok) {
-            const pData = await pRes.json();
-            const feat = pData && Array.isArray(pData.features) ? pData.features[0] : null;
-            const coords = feat && feat.geometry && Array.isArray(feat.geometry.coordinates) ? feat.geometry.coordinates : null;
-            if (coords && coords.length >= 2) {
-              const lng = parseFloat(coords[0]);
-              const lat = parseFloat(coords[1]);
-              const props = feat.properties || {};
-              const shortName = String(props.name || props.city || trimmed).trim() || trimmed;
+          const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jp&limit=1&q=${encodeURIComponent(trimmed)}`;
+          const res = await fetch(url, { headers: { Accept: "application/json" } });
+          if (res.ok) {
+            const rows = await res.json();
+            if (Array.isArray(rows) && rows.length > 0) {
+              const top = rows[0];
+              const lat = parseFloat(top.lat);
+              const lng = parseFloat(top.lon);
               if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+                const shortName = String(top.display_name || trimmed).split(",")[0].trim() || trimmed;
                 return { lat, lng, shortName };
               }
             }
@@ -1608,6 +1619,9 @@
         if (els.openTutorialBtn) {
           els.openTutorialBtn.addEventListener("click", () => {
             tutorialSlideIndex = 0;
+            if (els.tutorialDontShowCheckbox) {
+              els.tutorialDontShowCheckbox.checked = Boolean(loadJsonStorage(STORAGE_KEYS.HIDE_TUTORIAL, false));
+            }
             renderTutorialSlide();
             els.tutorialModal.classList.remove("hidden");
           });
@@ -1633,12 +1647,18 @@
 
         if (els.closeTutorialBtn) {
           els.closeTutorialBtn.addEventListener("click", () => {
+            if (els.tutorialDontShowCheckbox) {
+              saveJsonStorage(STORAGE_KEYS.HIDE_TUTORIAL, Boolean(els.tutorialDontShowCheckbox.checked));
+            }
             els.tutorialModal.classList.add("hidden");
           });
         }
 
         if (els.closeTutorialXBtn) {
           els.closeTutorialXBtn.addEventListener("click", () => {
+            if (els.tutorialDontShowCheckbox) {
+              saveJsonStorage(STORAGE_KEYS.HIDE_TUTORIAL, Boolean(els.tutorialDontShowCheckbox.checked));
+            }
             els.tutorialModal.classList.add("hidden");
           });
         }
@@ -1982,7 +2002,17 @@
         initMainMap();
         initLocalFallbackData();
         bindUiEvents();
-        renderTutorialSlide();
+        const hideTutorial = Boolean(loadJsonStorage(STORAGE_KEYS.HIDE_TUTORIAL, false));
+        if (!hideTutorial && els.tutorialModal) {
+          tutorialSlideIndex = 0;
+          if (els.tutorialDontShowCheckbox) {
+            els.tutorialDontShowCheckbox.checked = false;
+          }
+          renderTutorialSlide();
+          els.tutorialModal.classList.remove("hidden");
+        } else {
+          renderTutorialSlide();
+        }
         await connectFirestoreIfConfigured();
       });
     </script>
